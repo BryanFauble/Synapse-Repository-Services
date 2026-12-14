@@ -1,0 +1,55 @@
+{
+  "slug": "act-runs-queue",
+  "order": 50,
+  "title": "ACT's queue of every task's runs",
+  "summary": "An ACT member's Task Runs tab lists every task's runs in one state, newest first, or in every state. It opens on the runs that need attention. The capture starts two runs of its own executor, capture-act-relay, as local-user: one it rejects, which needs attention, and one it holds RUNNING; the completed runs are rapid-intake's and cirro-qc-stub's.",
+  "proves": [
+    "Sage-Bionetworks/synapse-web-monorepo#3613",
+    "Sage-Bionetworks/Synapse-Repository-Services#5972"
+  ],
+  "user": {
+    "role": "act",
+    "userName": "local-act",
+    "userId": "3412392"
+  },
+  "features": [
+    "CURATION_TASK_EXECUTORS",
+    "CURATION_TASK_PAGE_SHOW_NEW_TASK_BUTTON"
+  ],
+  "recordedAt": "2026-12-14T07:06:58.082Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "e96ebb6521",
+      "dirty": false
+    },
+    "synapse-web-monorepo": {
+      "commit": "e6641256ec",
+      "dirty": false
+    },
+    "rapid-infra": {
+      "commit": "534ccff686",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "Task Runs opens on Needs Attention: run 32 of task 1023, on capture-act-relay",
+      "file": "01-task-runs-opens-on-needs-attention-run-32-of-task-1023-on-ca.png"
+    },
+    {
+      "caption": "Running: run 33 of task 1023, on capture-act-relay",
+      "file": "02-running-run-33-of-task-1023-on-capture-act-relay.png"
+    },
+    {
+      "caption": "Completed: every completed run, newest first, among them rapid-intake's run 1 of task 1001 and cirro-qc-stub's run 2 of task 1002",
+      "file": "03-completed-every-completed-run-newest-first-among-them-rapid-.png"
+    },
+    {
+      "caption": "All states: every task's runs, newest first, run 33 Running and run 32 Needs Attention above the completed runs",
+      "file": "04-all-states-every-task-s-runs-newest-first-run-33-running-and.png"
+    }
+  ],
+  "video": "video.webm"
+}

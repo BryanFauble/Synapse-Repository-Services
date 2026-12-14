@@ -1,0 +1,75 @@
+{
+  "slug": "executor-flow-c-contributor-submits-a-batch",
+  "order": 230,
+  "title": "Recording c, d: the contributor submits a batch and follows its run",
+  "summary": "The contributor attests and submits a batch's sidecar from the Curator Dashboard; the run goes PENDING, RUNNING and SUCCEEDED on the rapid-intake executor, with its trace and every event from submission to token revocation.",
+  "proves": [
+    "Sage-Bionetworks/synapse-web-monorepo#3603",
+    "Sage-Bionetworks/synapse-web-monorepo#3604",
+    "Sage-Bionetworks/synapse-web-monorepo#3605",
+    "Sage-Bionetworks/synapse-web-monorepo#3611",
+    "Sage-Bionetworks/synapse-web-monorepo#3614",
+    "Sage-Bionetworks/Synapse-Repository-Services#5953",
+    "Sage-Bionetworks/Synapse-Repository-Services#5954",
+    "Sage-Bionetworks/Synapse-Repository-Services#5956",
+    "Sage-Bionetworks/Synapse-Repository-Services#5957",
+    "Sage-Bionetworks/Synapse-Repository-Services#5969",
+    "Sage-Bionetworks/Synapse-Repository-Services#5973",
+    "Sage-Bionetworks/Synapse-Repository-Services#5975",
+    "Sage-Bionetworks-IT/rapid-infra#62",
+    "Sage-Bionetworks-IT/rapid-infra#63",
+    "Sage-Bionetworks-IT/rapid-infra#64",
+    "Sage-Bionetworks-IT/rapid-infra#65",
+    "Sage-Bionetworks-IT/rapid-infra#76",
+    "Sage-Bionetworks-IT/rapid-infra#77",
+    "Sage-Bionetworks-IT/rapid-infra#81"
+  ],
+  "user": {
+    "role": "contributor"
+  },
+  "features": [],
+  "recordedAt": "2026-12-14T06:50:43.265Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "e96ebb6521",
+      "dirty": false
+    },
+    "synapse-web-monorepo": {
+      "commit": "e6641256ec",
+      "dirty": false
+    },
+    "rapid-infra": {
+      "commit": "534ccff686",
+      "dirty": false
+    },
+    "SynapseWebClient": {
+      "commit": "97eb70e838",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "The contributor's Curator Dashboard, with the Upload Task",
+      "file": "01-c-curator-dashboard.png"
+    },
+    {
+      "caption": "The batch's sidecar chosen and the attestation given",
+      "file": "02-c-sidecar-attested.png"
+    },
+    {
+      "caption": "Submitted: the run is PENDING",
+      "file": "03-d-run-pending.png"
+    },
+    {
+      "caption": "RUNNING on rapid-intake, reporting its progress",
+      "file": "04-d-run-running.png"
+    },
+    {
+      "caption": "SUCCEEDED: its trace and its events, from submission to token revocation",
+      "file": "05-d-run-succeeded.png"
+    }
+  ],
+  "video": "video.webm"
+}

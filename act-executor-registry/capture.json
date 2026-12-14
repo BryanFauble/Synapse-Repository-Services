@@ -1,0 +1,53 @@
+{
+  "slug": "act-executor-registry",
+  "order": 30,
+  "title": "ACT reviews the registered executors and their exchange policies",
+  "summary": "An ACT member opens the Data Access Management dashboard's Task Executors tab: the registry lists rapid-infra's two executors, and each executor's OAuth client has an exchange policy that caps the scopes and token lifetimes of its runs.",
+  "proves": [
+    "Sage-Bionetworks/synapse-web-monorepo#3601",
+    "Sage-Bionetworks/synapse-web-monorepo#3616",
+    "Sage-Bionetworks/Synapse-Repository-Services#5951",
+    "Sage-Bionetworks/Synapse-Repository-Services#5965"
+  ],
+  "user": {
+    "role": "act",
+    "userName": "local-act",
+    "userId": "3412392"
+  },
+  "features": [
+    "CURATION_TASK_EXECUTORS",
+    "CURATION_TASK_PAGE_SHOW_NEW_TASK_BUTTON"
+  ],
+  "recordedAt": "2026-12-14T07:06:00.269Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "e96ebb6521",
+      "dirty": false
+    },
+    "synapse-web-monorepo": {
+      "commit": "e6641256ec",
+      "dirty": false
+    },
+    "rapid-infra": {
+      "commit": "534ccff686",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "Task Executors: rapid-intake (https, Upload) and cirro-qc-stub (cirro, External Execution), as registered",
+      "file": "01-task-executors-rapid-intake-https-upload-and-cirro-qc-stub-c.png"
+    },
+    {
+      "caption": "rapid-intake's OAuth client 100003: scopes view, download, modify; subject token 300 s, access token 86400 s, delegation 86400 s",
+      "file": "02-rapid-intake-s-oauth-client-100003-scopes-view-download-modi.png"
+    },
+    {
+      "caption": "cirro-qc-stub's OAuth client 100004: scopes view, modify; subject token 300 s, access token 3600 s, delegation 3600 s",
+      "file": "03-cirro-qc-stub-s-oauth-client-100004-scopes-view-modify-subje.png"
+    }
+  ],
+  "video": "video.webm"
+}

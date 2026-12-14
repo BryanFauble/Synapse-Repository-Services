@@ -1,0 +1,2 @@
+$ curl -s -o /dev/null -w "GET /repo/v1/userProfile with the access token of run 35: HTTP %{http_code}\n" -H "Authorization: Bearer $RUN_ACCESS_TOKEN" http://localhost:8080/services-repository-develop-SNAPSHOT/repo/v1/userProfile
+GET /repo/v1/userProfile with the access token of run 35: HTTP 200

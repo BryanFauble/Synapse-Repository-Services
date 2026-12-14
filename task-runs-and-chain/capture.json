@@ -1,0 +1,68 @@
+{
+  "slug": "task-runs-and-chain",
+  "order": 110,
+  "title": "A task's run history, and the chained QC run",
+  "summary": "The data manager opens the run history of the Upload Task 1016 (upload:capture-202612140655) and its SUCCEEDED run 24, then the QC task qc:example-source-local:capture-20261214065825 that run created from the task's next-task template, and that task's run on the Cirro stub, which names run 24 as its input and SUCCEEDS.",
+  "proves": [
+    "Sage-Bionetworks/synapse-web-monorepo#3603",
+    "Sage-Bionetworks/Synapse-Repository-Services#5958",
+    "Sage-Bionetworks/Synapse-Repository-Services#5960"
+  ],
+  "user": {
+    "role": "dataManager",
+    "userName": "local-data-manager",
+    "userId": "3412393"
+  },
+  "features": [
+    "CURATION_TASK_EXECUTORS",
+    "CURATION_TASK_PAGE_SHOW_NEW_TASK_BUTTON"
+  ],
+  "recordedAt": "2026-12-14T07:01:20.128Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "e96ebb6521",
+      "dirty": false
+    },
+    "synapse-web-monorepo": {
+      "commit": "e6641256ec",
+      "dirty": false
+    },
+    "rapid-infra": {
+      "commit": "534ccff686",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "The RAPID project's tasks: the Upload Task upload:capture-202612140655 and the QC task qc:example-source-local:capture-20261214065825 its run 24 created",
+      "file": "01-the-rapid-project-s-tasks-the-upload-task-upload-capture-202.png"
+    },
+    {
+      "caption": "Task 1016's run history: 2 runs, each a submission by @local-contributor, COMPLETED SUCCEEDED",
+      "file": "02-task-1016-s-run-history-2-runs-each-a-submission-by-local-co.png"
+    },
+    {
+      "caption": "Run 24's detail: batch capture-20261214065825, COMPLETED SUCCEEDED, with its events",
+      "file": "03-run-24-s-detail-batch-capture-20261214065825-completed-succe.png"
+    },
+    {
+      "caption": "The chained QC task qc:example-source-local:capture-20261214065825's run history: one run, triggered when its input run completed",
+      "file": "04-the-chained-qc-task-qc-example-source-local-capture-20261214.png"
+    },
+    {
+      "caption": "The QC run's detail: its input is run 24 of task 1016, and it COMPLETED SUCCEEDED",
+      "file": "05-the-qc-run-s-detail-its-input-is-run-24-of-task-1016-and-it-.png"
+    },
+    {
+      "caption": "GET /curation/task/1019: the QC task, an External Execution task on cirro-qc-stub whose input is task 1016's run 24",
+      "file": "06-get-curation-task-1019-the-qc-task-an-external-execution-tas.png"
+    },
+    {
+      "caption": "GET /curation/task/1019/run/25: the QC run, COMPLETED SUCCEEDED",
+      "file": "07-get-curation-task-1019-run-25-the-qc-run-completed-succeeded.png"
+    }
+  ],
+  "video": "video.webm"
+}

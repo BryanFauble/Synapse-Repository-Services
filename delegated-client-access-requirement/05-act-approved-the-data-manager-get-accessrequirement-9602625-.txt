@@ -1,0 +1,7 @@
+$ node /home/ec2-user/BryansGreatWorkspaceSc/captures/poc/scripts/synapse-get.mjs dataManager /repo/v1/accessRequirement/9602625/status
+HTTP 200
+{
+  "accessRequirementId": "9602625",
+  "concreteType": "org.sagebionetworks.repo.model.dataaccess.ManagedACTAccessRequirementStatus",
+  "isApproved": true
+}

@@ -1,0 +1,72 @@
+{
+  "slug": "delegated-client-access-requirement",
+  "order": 120,
+  "title": "An access requirement restricted to delegated OAuth clients",
+  "summary": "ACT creates, in the access requirement wizard, a controlled access requirement on the data manager's folder syn9602723 whose data may be downloaded only through the OAuth client 100003 (the rapid-intake executor's). After ACT approves the data manager, the data manager's own session is still refused the folder's file syn9602724, through the entity and by its file handle, and the download cart tells them to download through client 100003.",
+  "proves": [
+    "Sage-Bionetworks/synapse-web-monorepo#3618",
+    "Sage-Bionetworks/Synapse-Repository-Services#5977",
+    "Sage-Bionetworks/Synapse-Repository-Services#5976"
+  ],
+  "user": {
+    "role": "act",
+    "userName": "local-act",
+    "userId": "3412392"
+  },
+  "features": [
+    "CURATION_TASK_EXECUTORS",
+    "CURATION_TASK_PAGE_SHOW_NEW_TASK_BUTTON"
+  ],
+  "recordedAt": "2026-12-14T07:12:29.212Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "e96ebb6521",
+      "dirty": false
+    },
+    "synapse-web-monorepo": {
+      "commit": "e6641256ec",
+      "dirty": false
+    },
+    "rapid-infra": {
+      "commit": "534ccff686",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "The wizard's first step: the data manager's folder syn9602723 as the only resource, a name, and the Controlled type",
+      "file": "01-the-wizard-s-first-step-the-data-manager-s-folder-syn9602723.png"
+    },
+    {
+      "caption": "Its accessor requirements: data may be downloaded only through the OAuth client 100003",
+      "file": "02-its-accessor-requirements-data-may-be-downloaded-only-throug.png"
+    },
+    {
+      "caption": "The wizard's last step, the access requirement's permissions, after Save & Continue saved its fields",
+      "file": "03-the-wizard-s-last-step-the-access-requirement-s-permissions-.png"
+    },
+    {
+      "caption": "GET /accessRequirement/9602625: a ManagedACTAccessRequirement on syn9602723 whose delegatedClientIds are [\"100003\"]",
+      "file": "04-get-accessrequirement-9602625-a-managedactaccessrequirement-.png"
+    },
+    {
+      "caption": "ACT approved the data manager: GET /accessRequirement/9602625/status, as the data manager, answers isApproved true",
+      "file": "05-act-approved-the-data-manager-get-accessrequirement-9602625-.png"
+    },
+    {
+      "caption": "The approved data manager's own session is refused syn9602724: GET /entity/syn9602724/file answers 403",
+      "file": "06-the-approved-data-manager-s-own-session-is-refused-syn960272.png"
+    },
+    {
+      "caption": "Nor can the data manager, who uploaded it, go around the entity: GET /fileHandle/170/url answers 403, since its storage serves files only through their entities",
+      "file": "07-nor-can-the-data-manager-who-uploaded-it-go-around-the-entit.png"
+    },
+    {
+      "caption": "Signed in as the data manager, the download cart: its one file, syn9602724, requires download through OAuth Client 100003",
+      "file": "08-signed-in-as-the-data-manager-the-download-cart-its-one-file.png"
+    }
+  ],
+  "video": "video.webm"
+}

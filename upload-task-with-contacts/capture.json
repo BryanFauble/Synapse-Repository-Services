@@ -1,0 +1,78 @@
+{
+  "slug": "upload-task-with-contacts",
+  "order": 90,
+  "title": "A data manager saves an Upload Task with its heartbeat and error contact",
+  "summary": "The data manager fills in a new Upload Task on the RAPID project in synapse-react-client's Upload Task form: the rapid-intake executor, whose registration and scopes the form previews, a heartbeat timeout, an error contact and a chained QC task on the Cirro stub, consents to the executors acting as them, and saves. The saved task reopens with the same values, and the REST API returns them.",
+  "proves": [
+    "Sage-Bionetworks/synapse-web-monorepo#3602",
+    "Sage-Bionetworks/synapse-web-monorepo#3617",
+    "Sage-Bionetworks/Synapse-Repository-Services#5952",
+    "Sage-Bionetworks/Synapse-Repository-Services#5970",
+    "Sage-Bionetworks/Synapse-Repository-Services#5971"
+  ],
+  "user": {
+    "role": "dataManager",
+    "userName": "local-data-manager",
+    "userId": "3412393"
+  },
+  "features": [
+    "CURATION_TASK_EXECUTORS",
+    "CURATION_TASK_PAGE_SHOW_NEW_TASK_BUTTON"
+  ],
+  "recordedAt": "2026-12-14T06:56:03.965Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "e96ebb6521",
+      "dirty": false
+    },
+    "synapse-web-monorepo": {
+      "commit": "e6641256ec",
+      "dirty": false
+    },
+    "rapid-infra": {
+      "commit": "534ccff686",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "The Upload Task form on the RAPID project syn9602620: the task upload:capture-202612140655, its assignee @local-contributor, source and storage location",
+      "file": "01-the-upload-task-form-on-the-rapid-project-syn9602620-the-tas.png"
+    },
+    {
+      "caption": "Its data, submissions and report folders, the sidecar schema, and the executor rapid-intake, previewed with its scopes",
+      "file": "02-its-data-submissions-and-report-folders-the-sidecar-schema-a.png"
+    },
+    {
+      "caption": "A heartbeat timeout of 1800 seconds, @local-act as error contact, and a chained QC task on cirro-qc-stub",
+      "file": "03-a-heartbeat-timeout-of-1800-seconds-local-act-as-error-conta.png"
+    },
+    {
+      "caption": "The data manager consents to the executors acting as them, and Create is enabled",
+      "file": "04-the-data-manager-consents-to-the-executors-acting-as-them-an.png"
+    },
+    {
+      "caption": "Saved: the confirmation names the new task",
+      "file": "05-saved-the-confirmation-names-the-new-task.png"
+    },
+    {
+      "caption": "Back to All Tasks: the new task in the RAPID project's task list",
+      "file": "06-back-to-all-tasks-the-new-task-in-the-rapid-project-s-task-l.png"
+    },
+    {
+      "caption": "The task's settings open its Edit Task page, loaded from the server",
+      "file": "07-the-task-s-settings-open-its-edit-task-page-loaded-from-the-.png"
+    },
+    {
+      "caption": "The saved task keeps its executor, its 1800-second heartbeat and @local-act as error contact",
+      "file": "08-the-saved-task-keeps-its-executor-its-1800-second-heartbeat-.png"
+    },
+    {
+      "caption": "The REST API returns task 1016 with heartbeatSeconds 1800, onErrorNotifyPrincipalId 3412392 (local-act) and runAsPrincipalId 3412393",
+      "file": "09-the-rest-api-returns-task-1016-with-heartbeatseconds-1800-on.png"
+    }
+  ],
+  "video": "video.webm"
+}

@@ -1,0 +1,37 @@
+$ node /home/ec2-user/BryansGreatWorkspaceSc/captures/poc/scripts/synapse-get.mjs dataManager /repo/v1/curation/task/1019/run/25
+{
+  "run": {
+    "runId": 25,
+    "taskId": 1019,
+    "trigger": "ON_COMPLETED",
+    "submittedBy": "3412393",
+    "runAs": "3412393",
+    "executorId": "cirro-qc-stub",
+    "state": "COMPLETED",
+    "outcome": "SUCCEEDED",
+    "progress": 50,
+    "message": "checking synapse-run://samplesheet.csv of run 24 of task 1016",
+    "traceparent": "00-7247989558e4d98b08c5a78681b789fe-aba48af1f11057c0-01",
+    "createdOn": "2026-12-14T06:58:50.207Z",
+    "modifiedOn": "2026-12-14T06:58:51.150Z",
+    "heartbeatSeconds": 600
+  },
+  "task": {
+    "taskId": 1019,
+    "dataType": "qc:example-source-local:capture-20261214065825",
+    "projectId": "syn9602620",
+    "etag": "d0dfca76-f78b-11f1-88ed-ea91dd6b11a2",
+    "createdOn": "2026-12-14T06:58:50.000Z",
+    "modifiedOn": "2026-12-14T06:58:50.000Z",
+    "createdBy": "3412393",
+    "modifiedBy": "3412393",
+    "taskProperties": {
+      "concreteType": "org.sagebionetworks.repo.model.curation.execution.ExternalExecutionTaskProperties",
+      "executorId": "cirro-qc-stub",
+      "runAsPrincipalId": 3412393,
+      "onErrorNotifyPrincipalId": "3412392",
+      "inputTaskId": 1016,
+      "inputRunId": 24
+    }
+  }
+}

@@ -1,0 +1,16 @@
+$ curl -s -H "Authorization: Bearer $ACT_TOKEN" http://localhost:8080/services-repository-develop-SNAPSHOT/auth/v1/oauth2/client/100013/exchangePolicy | python3 -m json.tool
+{
+    "clientId": "100013",
+    "maxScopes": [
+        "view",
+        "modify"
+    ],
+    "subjectTokenLifetimeSeconds": 300,
+    "accessTokenLifetimeSeconds": 7200,
+    "allowRefresh": true,
+    "maxDelegationLifetimeSeconds": 86400,
+    "allowExecutionConsent": true,
+    "etag": "da17ad70-f78c-11f1-88ed-ea91dd6b11a2",
+    "modifiedOn": "2026-12-14T07:06:15.166Z",
+    "modifiedBy": "3412392"
+}

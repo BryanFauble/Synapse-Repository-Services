@@ -1,0 +1,41 @@
+$ node /home/ec2-user/BryansGreatWorkspaceSc/captures/poc/scripts/synapse-get.mjs contributor /repo/v1/asynchronous/job/20
+{
+  "jobState": "COMPLETE",
+  "jobCanceling": false,
+  "requestBody": {
+    "concreteType": "org.sagebionetworks.repo.model.curation.execution.TaskSubmissionRequest",
+    "taskId": 1016,
+    "sidecarFileHandleId": "129",
+    "attestation": {
+      "accepted": true,
+      "textVersion": "rapid-attestation-v1"
+    }
+  },
+  "responseBody": {
+    "concreteType": "org.sagebionetworks.repo.model.curation.execution.TaskSubmissionResponse",
+    "run": {
+      "runId": 24,
+      "taskId": 1016,
+      "trigger": "SUBMISSION",
+      "submittedBy": "3412394",
+      "runAs": "3412393",
+      "executorId": "rapid-intake",
+      "state": "PENDING",
+      "submissionEntityId": "syn9602628",
+      "submissionVersionNumber": 6,
+      "batchId": "capture-20261214065825",
+      "attestationTextVersion": "rapid-attestation-v1",
+      "traceparent": "00-7247989558e4d98b08c5a78681b789fe-aba48af1f11057c0-01",
+      "createdOn": "2026-12-14T06:58:44.144Z",
+      "modifiedOn": "2026-12-14T06:58:44.144Z",
+      "heartbeatSeconds": 1800
+    }
+  },
+  "etag": "7a356f8f-2ffc-4a97-9cd8-f07a21abfc98",
+  "jobId": "20",
+  "startedByUserId": 3412394,
+  "startedOn": "2026-12-14T06:58:43.171Z",
+  "changedOn": "2026-12-14T06:58:44.162Z",
+  "progressMessage": "Complete",
+  "runtimeMS": 991
+}

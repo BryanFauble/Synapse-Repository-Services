@@ -1,0 +1,51 @@
+{
+  "slug": "executor-runs-end-to-end",
+  "order": 10,
+  "title": "A batch runs through rapid-infra's executors on the local stack",
+  "summary": "verify runs the stack's checks, then rapid-infra's local mode: a contributor's asynchronous submission starts an intake run on the rapid-intake executor (LocalStack Lambda), which SUCCEEDS and chains a QC run on the Cirro stub, which SUCCEEDS too; then no token is left in any history, log, span, record or state.",
+  "proves": [
+    "Sage-Bionetworks/Synapse-Repository-Services#5951",
+    "Sage-Bionetworks/Synapse-Repository-Services#5954",
+    "Sage-Bionetworks/Synapse-Repository-Services#5956",
+    "Sage-Bionetworks/Synapse-Repository-Services#5957",
+    "Sage-Bionetworks/Synapse-Repository-Services#5958",
+    "Sage-Bionetworks/Synapse-Repository-Services#5963",
+    "Sage-Bionetworks/Synapse-Repository-Services#5975",
+    "Sage-Bionetworks-IT/rapid-infra#65",
+    "Sage-Bionetworks-IT/rapid-infra#68",
+    "Sage-Bionetworks-IT/rapid-infra#72",
+    "Sage-Bionetworks-IT/rapid-infra#73",
+    "Sage-Bionetworks-IT/rapid-infra#81",
+    "Sage-Bionetworks/Synapse-Stack-Builder#1009"
+  ],
+  "user": null,
+  "features": [],
+  "recordedAt": "2026-12-14T06:48:56.190Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "e96ebb6521",
+      "dirty": false
+    },
+    "rapid-infra": {
+      "commit": "534ccff686",
+      "dirty": false
+    },
+    "Synapse-Stack-Builder": {
+      "commit": "bd503f5122",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "./local/synapse verify, with rapid-infra's local mode",
+      "file": "01-local-synapse-verify-with-rapid-infra-s-local-mode.png"
+    },
+    {
+      "caption": "No run token anywhere: tools/check_no_token.py --env local",
+      "file": "02-no-run-token-anywhere-tools-check-no-token-py-env-local.png"
+    }
+  ],
+  "video": "video.webm"
+}

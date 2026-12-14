@@ -1,0 +1,54 @@
+$ node /home/ec2-user/BryansGreatWorkspaceSc/captures/poc/scripts/synapse-get.mjs contributor /repo/v1/curation/task/1016/run/24
+{
+  "run": {
+    "runId": 24,
+    "taskId": 1016,
+    "trigger": "SUBMISSION",
+    "submittedBy": "3412394",
+    "runAs": "3412393",
+    "executorId": "rapid-intake",
+    "state": "COMPLETED",
+    "outcome": "SUCCEEDED",
+    "resultFileHandleId": "135",
+    "progress": 90,
+    "message": "publishing the report",
+    "submissionEntityId": "syn9602628",
+    "submissionVersionNumber": 6,
+    "batchId": "capture-20261214065825",
+    "attestationTextVersion": "rapid-attestation-v1",
+    "traceparent": "00-7247989558e4d98b08c5a78681b789fe-aba48af1f11057c0-01",
+    "createdOn": "2026-12-14T06:58:44.144Z",
+    "modifiedOn": "2026-12-14T06:58:50.182Z",
+    "heartbeatSeconds": 1800
+  },
+  "task": {
+    "taskId": 1016,
+    "dataType": "upload:capture-202612140655",
+    "projectId": "syn9602620",
+    "instructions": "Upload a batch with STS credentials from the sts folder, then submit its sidecar.",
+    "etag": "687df910-f78b-11f1-88ed-ea91dd6b11a2",
+    "createdOn": "2026-12-14T06:55:55.000Z",
+    "modifiedOn": "2026-12-14T06:55:55.000Z",
+    "createdBy": "3412393",
+    "modifiedBy": "3412393",
+    "assigneePrincipalId": "3412394",
+    "taskProperties": {
+      "concreteType": "org.sagebionetworks.repo.model.curation.execution.UploadTaskProperties",
+      "sourceId": "example-source-local",
+      "dataStorageLocationId": 4,
+      "dataFolderId": "syn9602623",
+      "submissionsFolderId": "syn9602622",
+      "reportFolderId": "syn9602624",
+      "sidecarSchemaId": "rapid.local-Sidecar-1.1.0",
+      "executorId": "rapid-intake",
+      "runAsPrincipalId": 3412393,
+      "heartbeatSeconds": 1800,
+      "onErrorNotifyPrincipalId": "3412392",
+      "nextTaskTemplate": {
+        "dataType": "qc:${sourceId}:${batchId}",
+        "executorId": "cirro-qc-stub",
+        "onErrorNotifyPrincipalId": "3412392"
+      }
+    }
+  }
+}

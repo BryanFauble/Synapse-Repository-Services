@@ -1,0 +1,33 @@
+$ node /home/ec2-user/BryansGreatWorkspaceSc/captures/poc/scripts/synapse-get.mjs act /repo/v1/accessRequirement/9602625
+HTTP 200
+{
+  "versionNumber": 1,
+  "id": 9602625,
+  "name": "Download only through rapid-intake (202612140712)",
+  "etag": "921cdde9-a1da-46a2-824b-53bd0c3cd5b7",
+  "createdOn": "2026-12-14T07:12:11.485Z",
+  "modifiedOn": "2026-12-14T07:12:14.292Z",
+  "createdBy": "3412392",
+  "modifiedBy": "3412392",
+  "subjectsDefinedByAnnotations": false,
+  "subjectIds": [
+    {
+      "id": "syn9602723",
+      "type": "ENTITY"
+    }
+  ],
+  "accessType": "DOWNLOAD",
+  "concreteType": "org.sagebionetworks.repo.model.ManagedACTAccessRequirement",
+  "isCertifiedUserRequired": false,
+  "isValidatedProfileRequired": false,
+  "expirationPeriod": 0,
+  "isDUCRequired": false,
+  "isTwoFaRequired": false,
+  "delegatedClientIds": [
+    "100003"
+  ],
+  "isIRBApprovalRequired": false,
+  "areOtherAttachmentsRequired": false,
+  "isIDUPublic": false,
+  "isIDURequired": true
+}

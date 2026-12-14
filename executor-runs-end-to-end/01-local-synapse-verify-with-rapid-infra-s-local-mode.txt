@@ -1,0 +1,25 @@
+$ bash -c 'source /home/ec2-user/BryansGreatWorkspaceSc/rapid/.venv-gov-tools/bin/activate && export PATH="$HOME/.pulumi/bin:$PATH" SYNAPSE_LOCAL_RAPID=/home/ec2-user/BryansGreatWorkspaceSc/rapid/rapid-infra-gov SYNAPSE_LOCAL_LAMBDA=1 && ./local/synapse verify'
+
+==> Verifying the running stack
+  OK    the REST API answers as the local stack
+  OK    LocalStack has every queue Synapse-Stack-Builder names, with its dead-letter queue
+  OK    a file goes up and comes back through LocalStack's S3
+  OK    a table's rows go through the workers and come back from a query
+  OK    the local markdown service renders markdown
+  OK    a Lambda function reaches the backend, and the backend reaches its function URL
+  OK    no call reached real AWS or a Sage service (checked the backend's log)
+  OK    the web client answers, and its page may call the local API
+  OK    the sign-in app and the OAuth consent page answer, the stack sends OAuth sign-ins to that page, and the sign-in app does not make test users enroll in two-factor authentication
+
+==> rapid-infra: tools/local_stack.py verify in /home/ec2-user/BryansGreatWorkspaceSc/rapid/rapid-infra-gov
+uploaded s3://rapid-local-provider/example-source-local/verify-20261214-064842/docs/README.txt
+uploaded s3://rapid-local-provider/example-source-local/verify-20261214-064842/fhir/Patient.ndjson
+uploaded s3://rapid-local-provider/example-source-local/verify-20261214-064842/registry/visits.csv
+submitted _sidecar.json: {"runId": 16, "taskId": 1001, "trigger": "SUBMISSION", "submittedBy": "3412394", "runAs": "3412393", "executorId": "rapid-intake", "state": "PENDING", "submissionEntityId": "syn9602628", "submissionVersionNumber": 3, "batchId": "verify-20261214-064842", "attestationTextVersion": "intake-attestation-v1", "traceparent": "00-ab7af16badb14656c6dc6feec4b1b206-adfb07d4b69954a9-01", "createdOn": "2026-12-14T06:48:43.779Z", "modifiedOn": "2026-12-14T06:48:43.779Z", "heartbeatSeconds": 2700}
+run 16: RUNNING registering 3 files
+run 16: RUNNING publishing the report
+run 16: COMPLETED SUCCEEDED publishing the report
+the report: 3 rows; the files: Patient.ndjson, README.txt, visits.csv
+run 17: PENDING
+run 17: COMPLETED SUCCEEDED checking synapse-run://samplesheet.csv of run 16 of task 1001
+OK: batch verify-20261214-064842, run 16 SUCCEEDED, then QC task 1011's run 17 SUCCEEDED

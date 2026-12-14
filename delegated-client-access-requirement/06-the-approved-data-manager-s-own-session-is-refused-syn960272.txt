@@ -1,0 +1,6 @@
+$ node /home/ec2-user/BryansGreatWorkspaceSc/captures/poc/scripts/synapse-get.mjs dataManager "/repo/v1/entity/syn9602724/file?redirect=false"
+HTTP 403
+{
+  "concreteType": "org.sagebionetworks.repo.model.ErrorResponse",
+  "reason": "The requested entity can only be downloaded by one of the clients its access requirements accept, acting for you with a delegated access token."
+}

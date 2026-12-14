@@ -1,0 +1,56 @@
+{
+  "slug": "run-events-and-trace",
+  "order": 60,
+  "title": "A run's events and trace",
+  "summary": "An ACT member opens completed runs from the Task Runs tab: rapid-intake's run 1 of task 1001 and the cirro-qc-stub run it chained share one trace ID, and each lists its events. rapid-infra registers its executors with no traceUrlTemplate, so their trace IDs are plain text; the capture's own executor, capture-act-relay, has one, so its completed run's trace ID links to the executor's trace view.",
+  "proves": [
+    "Sage-Bionetworks/synapse-web-monorepo#3614",
+    "Sage-Bionetworks/Synapse-Repository-Services#5969",
+    "Sage-Bionetworks/Synapse-Repository-Services#5973"
+  ],
+  "user": {
+    "role": "act",
+    "userName": "local-act",
+    "userId": "3412392"
+  },
+  "features": [
+    "CURATION_TASK_EXECUTORS",
+    "CURATION_TASK_PAGE_SHOW_NEW_TASK_BUTTON"
+  ],
+  "recordedAt": "2026-12-14T07:07:21.344Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "e96ebb6521",
+      "dirty": false
+    },
+    "synapse-web-monorepo": {
+      "commit": "e6641256ec",
+      "dirty": false
+    },
+    "rapid-infra": {
+      "commit": "534ccff686",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "Run 1 of task 1001 (rapid-intake, batch verify-20261214-064518): Completed, Succeeded, trace 8784dffabea82b30e78884c16907aed0, and its events from Submitted to Tokens revoked",
+      "file": "01-run-1-of-task-1001-rapid-intake-batch-verify-20261214-064518.png"
+    },
+    {
+      "caption": "Run 2 of task 1002 (cirro-qc-stub), which run 1 chained: input Task 1001 Run 1, the same trace 8784dffabea82b30e78884c16907aed0, and its events",
+      "file": "02-run-2-of-task-1002-cirro-qc-stub-which-run-1-chained-input-t.png"
+    },
+    {
+      "caption": "Run 34 of task 1024 (capture-act-relay): its trace ID 6277c4ba31430bed9f79c09fa8f9956a links to the executor's trace view, X-Ray's console; events from Started to Tokens revoked",
+      "file": "03-run-34-of-task-1024-capture-act-relay-its-trace-id-6277c4ba3.png"
+    },
+    {
+      "caption": "The registry: only capture-act-relay has a traceUrlTemplate, X-Ray's console, which links its runs' trace IDs; rapid-intake and cirro-qc-stub have none",
+      "file": "04-the-registry-only-capture-act-relay-has-a-traceurltemplate-x.png"
+    }
+  ],
+  "video": "video.webm"
+}

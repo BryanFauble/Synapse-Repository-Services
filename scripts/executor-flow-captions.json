@@ -1,0 +1,94 @@
+{
+  "executorFlow-a-": {
+    "slug": "executor-flow-a-act-reviews-executors",
+    "order": 210,
+    "title": "Recording a: ACT reviews the registered executors",
+    "summary": "The PR's own Playwright recording, step a: an ACT member opens the executor registry in the Data Access Management dashboard and the rapid-intake registration.",
+    "proves": [
+      "Sage-Bionetworks/synapse-web-monorepo#3600",
+      "Sage-Bionetworks/synapse-web-monorepo#3601",
+      "Sage-Bionetworks/synapse-web-monorepo#3605",
+      "Sage-Bionetworks/synapse-web-monorepo#3607",
+      "Sage-Bionetworks/Synapse-Repository-Services#5951",
+      "Sage-Bionetworks/Synapse-Repository-Services#5960"
+    ],
+    "role": "act",
+    "steps": {
+      "a-executors-registered": "The executor registry lists rapid-intake and cirro-qc-stub",
+      "a-intake-registration": "The rapid-intake registration: its OAuth client, endpoint and task type"
+    }
+  },
+  "executorFlow-b-": {
+    "slug": "executor-flow-b-data-manager-creates-upload-task",
+    "order": 220,
+    "title": "Recording b: the data manager creates the Upload Task",
+    "summary": "The data manager picks the Upload Task category, fills the form with the intake executor, consents and saves.",
+    "proves": [
+      "Sage-Bionetworks/synapse-web-monorepo#3602",
+      "Sage-Bionetworks/synapse-web-monorepo#3605",
+      "Sage-Bionetworks/Synapse-Repository-Services#5952"
+    ],
+    "role": "dataManager",
+    "steps": {
+      "b-task-category-picker": "New Task: the category picker",
+      "b-upload-task-form": "The Upload Task form, with the executor and the consent",
+      "b-upload-task-created": "Saved: the Upload Task"
+    }
+  },
+  "executorFlow-c-d-": {
+    "slug": "executor-flow-c-contributor-submits-a-batch",
+    "order": 230,
+    "title": "Recording c, d: the contributor submits a batch and follows its run",
+    "summary": "The contributor attests and submits a batch's sidecar from the Curator Dashboard; the run goes PENDING, RUNNING and SUCCEEDED on the rapid-intake executor, with its trace and every event from submission to token revocation.",
+    "proves": [
+      "Sage-Bionetworks/synapse-web-monorepo#3603",
+      "Sage-Bionetworks/synapse-web-monorepo#3604",
+      "Sage-Bionetworks/synapse-web-monorepo#3605",
+      "Sage-Bionetworks/synapse-web-monorepo#3611",
+      "Sage-Bionetworks/synapse-web-monorepo#3614",
+      "Sage-Bionetworks/Synapse-Repository-Services#5953",
+      "Sage-Bionetworks/Synapse-Repository-Services#5954",
+      "Sage-Bionetworks/Synapse-Repository-Services#5956",
+      "Sage-Bionetworks/Synapse-Repository-Services#5957",
+      "Sage-Bionetworks/Synapse-Repository-Services#5969",
+      "Sage-Bionetworks/Synapse-Repository-Services#5973",
+      "Sage-Bionetworks/Synapse-Repository-Services#5975",
+      "Sage-Bionetworks-IT/rapid-infra#62",
+      "Sage-Bionetworks-IT/rapid-infra#63",
+      "Sage-Bionetworks-IT/rapid-infra#64",
+      "Sage-Bionetworks-IT/rapid-infra#65",
+      "Sage-Bionetworks-IT/rapid-infra#76",
+      "Sage-Bionetworks-IT/rapid-infra#77",
+      "Sage-Bionetworks-IT/rapid-infra#81"
+    ],
+    "role": "contributor",
+    "steps": {
+      "c-curator-dashboard": "The contributor's Curator Dashboard, with the Upload Task",
+      "c-sidecar-attested": "The batch's sidecar chosen and the attestation given",
+      "d-run-pending": "Submitted: the run is PENDING",
+      "d-run-running": "RUNNING on rapid-intake, reporting its progress",
+      "d-run-succeeded": "SUCCEEDED: its trace and its events, from submission to token revocation"
+    }
+  },
+  "executorFlow-e-": {
+    "slug": "executor-flow-e-chained-qc-and-manual-run",
+    "order": 240,
+    "title": "Recording e: the chained QC task, its run, and a manual run",
+    "summary": "The SUCCEEDED intake run created a QC task whose run on the Cirro stub SUCCEEDED; the data manager starts it again by hand, and that MANUAL run SUCCEEDS too.",
+    "proves": [
+      "Sage-Bionetworks/synapse-web-monorepo#3603",
+      "Sage-Bionetworks/synapse-web-monorepo#3605",
+      "Sage-Bionetworks/Synapse-Repository-Services#5958",
+      "Sage-Bionetworks/Synapse-Repository-Services#5959",
+      "Sage-Bionetworks-IT/rapid-infra#68"
+    ],
+    "role": "dataManager",
+    "steps": {
+      "e-task-list-with-qc-task": "The task list, with the chained QC task",
+      "e-qc-run-history": "The QC task's runs",
+      "e-qc-run-succeeded": "Its run on cirro-qc-stub SUCCEEDED",
+      "f-qc-runs-before-start": "Before starting it again by hand",
+      "f-qc-manual-run-succeeded": "The MANUAL run SUCCEEDED, with its trace and events"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+$ bash -c 'source /home/ec2-user/BryansGreatWorkspaceSc/rapid/.venv-gov-tools/bin/activate && export PATH="$HOME/.pulumi/bin:$PATH" SYNAPSE_LOCAL_RAPID=/home/ec2-user/BryansGreatWorkspaceSc/rapid/rapid-infra-gov SYNAPSE_LOCAL_LAMBDA=1 && cd /home/ec2-user/BryansGreatWorkspaceSc/rapid/rapid-infra-gov && SYNAPSE_AUTH_TOKEN=$(python3 -c "import json; print(json.load(open('/home/ec2-user/BryansGreatWorkspaceSc/Synapse-local/local/.state/users.json'))['contributor']['accessToken'])") env -u AWS_PROFILE -u AWS_SESSION_TOKEN AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1 AWS_ENDPOINT_URL=http://localhost:4566 python tools/check_no_token.py --env local'
+   0  apply executions (0): history, input, output
+   0  intake executions (3): history, input, output
+   0  /aws/lambda/rapid-local-cirro-qc-stub (11 events)
+   0  /aws/lambda/rapid-local-cleanup (14 events)
+   0  /aws/lambda/rapid-local-finalize (55 events)
+   0  /aws/lambda/rapid-local-invoke (14 events)
+   0  /aws/lambda/rapid-local-prepare (39 events)
+   0  /aws/lambda/rapid-local-resolve-storage (15 events)
+   0  /aws/lambda/rapid-local-sync (125 events)
+   0  /aws/lambda/customWidget-rapid-local-explorer (0 events)
+   0  /aws/vendedlogs/states/rapid-local-apply (0 events)
+   0  /aws/vendedlogs/states/rapid-local-intake (93 events)
+   0  aws/spans (0 events)
+   0  s3://rapid-local-results-000000000000/runs/ (9 objects)
+   0  s3://rapid-local-pulumi-state-000000000000/synapse/ (0 objects)
+   0  run secrets left

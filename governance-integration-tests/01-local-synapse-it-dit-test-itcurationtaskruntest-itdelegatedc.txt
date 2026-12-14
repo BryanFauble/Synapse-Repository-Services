@@ -1,0 +1,7 @@
+$ ./local/synapse it -Dit.test=ITCurationTaskRunTest,ITDelegatedClientAccessRequirementTest 2>&1 | grep -E "Tests run:|BUILD|Running org|FAIL|ERROR\]" | tail -20
+[INFO] Running org.sagebionetworks.ITCurationTaskRunTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 30.82 s -- in org.sagebionetworks.ITCurationTaskRunTest
+[INFO] Running org.sagebionetworks.ITDelegatedClientAccessRequirementTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.991 s -- in org.sagebionetworks.ITDelegatedClientAccessRequirementTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

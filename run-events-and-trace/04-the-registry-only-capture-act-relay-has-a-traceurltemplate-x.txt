@@ -1,0 +1,13 @@
+$ curl -s -X POST -H "Authorization: Bearer $ACT_TOKEN" -H "Content-Type: application/json" -d '{}' http://localhost:8080/services-repository-develop-SNAPSHOT/repo/v1/curation/executor/list | jq '.page[] | {executorId, traceUrlTemplate}'
+{
+  "executorId": "capture-act-relay",
+  "traceUrlTemplate": "https://us-east-1.console.aws.amazon.com/cloudwatch/home?region=us-east-1#xray:traces/{xrayTraceId}"
+}
+{
+  "executorId": "cirro-qc-stub",
+  "traceUrlTemplate": null
+}
+{
+  "executorId": "rapid-intake",
+  "traceUrlTemplate": null
+}

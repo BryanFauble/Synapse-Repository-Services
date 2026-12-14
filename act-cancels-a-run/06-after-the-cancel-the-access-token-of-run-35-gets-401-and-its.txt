@@ -1,0 +1,3 @@
+$ curl -s -o /dev/null -w "GET /repo/v1/userProfile with the access token of run 35: HTTP %{http_code}\n" -H "Authorization: Bearer $RUN_ACCESS_TOKEN" http://localhost:8080/services-repository-develop-SNAPSHOT/repo/v1/userProfile; curl -s -u "$RUN_CLIENT_ID:$RUN_CLIENT_SECRET" --data-urlencode grant_type=refresh_token --data-urlencode "refresh_token=$RUN_REFRESH_TOKEN" http://localhost:8080/services-repository-develop-SNAPSHOT/auth/v1/oauth2/token; echo
+GET /repo/v1/userProfile with the access token of run 35: HTTP 401
+{"concreteType":"org.sagebionetworks.repo.model.ErrorResponse","reason":"The token does not match an existing token."}

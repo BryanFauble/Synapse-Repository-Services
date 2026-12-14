@@ -1,0 +1,54 @@
+{
+  "slug": "governance-integration-tests",
+  "order": 20,
+  "title": "The executor and governance integration tests on the local stack",
+  "summary": "ITCurationTaskRunTest and ITDelegatedClientAccessRequirementTest run against the local stack: an asynchronous submission through the intake and Cirro executors (registry, Upload Task consent, TaskRun, RFC 8693 exchange, status, completion, chain, run events), the exchange policy as ACT, a rejecting executor, ACT listing and cancelling runs, a traceparent, and a download under a delegated-client access requirement.",
+  "proves": [
+    "Sage-Bionetworks/Synapse-Repository-Services#5951",
+    "Sage-Bionetworks/Synapse-Repository-Services#5952",
+    "Sage-Bionetworks/Synapse-Repository-Services#5953",
+    "Sage-Bionetworks/Synapse-Repository-Services#5954",
+    "Sage-Bionetworks/Synapse-Repository-Services#5955",
+    "Sage-Bionetworks/Synapse-Repository-Services#5956",
+    "Sage-Bionetworks/Synapse-Repository-Services#5957",
+    "Sage-Bionetworks/Synapse-Repository-Services#5958",
+    "Sage-Bionetworks/Synapse-Repository-Services#5959",
+    "Sage-Bionetworks/Synapse-Repository-Services#5960",
+    "Sage-Bionetworks/Synapse-Repository-Services#5964",
+    "Sage-Bionetworks/Synapse-Repository-Services#5965",
+    "Sage-Bionetworks/Synapse-Repository-Services#5966",
+    "Sage-Bionetworks/Synapse-Repository-Services#5969",
+    "Sage-Bionetworks/Synapse-Repository-Services#5970",
+    "Sage-Bionetworks/Synapse-Repository-Services#5972",
+    "Sage-Bionetworks/Synapse-Repository-Services#5973",
+    "Sage-Bionetworks/Synapse-Repository-Services#5974",
+    "Sage-Bionetworks/Synapse-Repository-Services#5975",
+    "Sage-Bionetworks/Synapse-Repository-Services#5977"
+  ],
+  "user": null,
+  "features": [],
+  "recordedAt": "2026-12-14T06:47:03.261Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "e96ebb6521",
+      "dirty": false
+    },
+    "rapid-infra": {
+      "commit": "534ccff686",
+      "dirty": false
+    },
+    "Synapse-Stack-Builder": {
+      "commit": "bd503f5122",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "./local/synapse it -Dit.test=ITCurationTaskRunTest,ITDelegatedClientAccessRequirementTest",
+      "file": "01-local-synapse-it-dit-test-itcurationtaskruntest-itdelegatedc.png"
+    }
+  ],
+  "video": "video.webm"
+}

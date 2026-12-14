@@ -1,0 +1,19 @@
+$ node /home/ec2-user/BryansGreatWorkspaceSc/captures/poc/scripts/synapse-get.mjs dataManager /repo/v1/curation/task/1019
+{
+  "taskId": 1019,
+  "dataType": "qc:example-source-local:capture-20261214065825",
+  "projectId": "syn9602620",
+  "etag": "d0dfca76-f78b-11f1-88ed-ea91dd6b11a2",
+  "createdOn": "2026-12-14T06:58:50.000Z",
+  "modifiedOn": "2026-12-14T06:58:50.000Z",
+  "createdBy": "3412393",
+  "modifiedBy": "3412393",
+  "taskProperties": {
+    "concreteType": "org.sagebionetworks.repo.model.curation.execution.ExternalExecutionTaskProperties",
+    "executorId": "cirro-qc-stub",
+    "runAsPrincipalId": 3412393,
+    "onErrorNotifyPrincipalId": "3412392",
+    "inputTaskId": 1016,
+    "inputRunId": 24
+  }
+}

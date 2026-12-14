@@ -1,0 +1,46 @@
+{
+  "slug": "governance-gates-link",
+  "order": 80,
+  "title": "ACT's dashboard links to the intake's governance gates",
+  "summary": "With the executor pages on, an ACT member's Data Access Management dashboard shows a Governance gates link above every tab, to the RAPID intake's governance gates page on Confluence, which opens in a new tab.",
+  "proves": [
+    "Sage-Bionetworks/synapse-web-monorepo#3619"
+  ],
+  "user": {
+    "role": "act",
+    "userName": "local-act",
+    "userId": "3412392"
+  },
+  "features": [
+    "CURATION_TASK_EXECUTORS",
+    "CURATION_TASK_PAGE_SHOW_NEW_TASK_BUTTON"
+  ],
+  "recordedAt": "2026-12-14T07:07:50.571Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "e96ebb6521",
+      "dirty": false
+    },
+    "synapse-web-monorepo": {
+      "commit": "e6641256ec",
+      "dirty": false
+    },
+    "rapid-infra": {
+      "commit": "534ccff686",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "ACT's Data Access Management dashboard: the Governance gates link, top right, which opens the governance gates page on Confluence in a new tab",
+      "file": "01-act-s-data-access-management-dashboard-the-governance-gates-.png"
+    },
+    {
+      "caption": "The link stays above every tab, here Task Executors with the registered executors",
+      "file": "02-the-link-stays-above-every-tab-here-task-executors-with-the-.png"
+    }
+  ],
+  "video": "video.webm"
+}

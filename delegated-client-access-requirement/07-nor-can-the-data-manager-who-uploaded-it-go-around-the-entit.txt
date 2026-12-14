@@ -1,0 +1,6 @@
+$ node /home/ec2-user/BryansGreatWorkspaceSc/captures/poc/scripts/synapse-get.mjs dataManager "/file/v1/fileHandle/170/url?redirect=false"
+HTTP 403
+{
+  "concreteType": "org.sagebionetworks.repo.model.ErrorResponse",
+  "reason": "The storage location of this FileHandle requires its URL to be requested through the FileEntity whose data file it is."
+}
