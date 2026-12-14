@@ -4,7 +4,7 @@ The capture starts a run of its own executor, capture-act-relay, as local-user; 
 
 **PASS**, recorded 2026-12-14 07:07 UTC on a local stack (`./local/synapse`), signed in as `local-act` (act).
 
-Proves: [synapse-web-monorepo#3615](https://github.com/Sage-Bionetworks/synapse-web-monorepo/pull/3615), [Synapse-Repository-Services#5972](https://github.com/Sage-Bionetworks/Synapse-Repository-Services/pull/5972), [Synapse-Repository-Services#5970](https://github.com/Sage-Bionetworks/Synapse-Repository-Services/pull/5970)
+Proves: [synapse-web-monorepo#3615](https://github.com/Sage-Bionetworks/synapse-web-monorepo/pull/3615), [Synapse-Repository-Services#5972](https://github.com/Sage-Bionetworks/Synapse-Repository-Services/pull/5972), [Synapse-Repository-Services#5970](https://github.com/Sage-Bionetworks/Synapse-Repository-Services/pull/5970), [synapse-web-monorepo#3609](https://github.com/Sage-Bionetworks/synapse-web-monorepo/pull/3609), [synapse-web-monorepo#3610](https://github.com/Sage-Bionetworks/synapse-web-monorepo/pull/3610)
 
 | Repository | Commit |
 |---|---|

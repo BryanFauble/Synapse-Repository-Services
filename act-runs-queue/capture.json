@@ -5,7 +5,9 @@
   "summary": "An ACT member's Task Runs tab lists every task's runs in one state, newest first, or in every state. It opens on the runs that need attention. The capture starts two runs of its own executor, capture-act-relay, as local-user: one it rejects, which needs attention, and one it holds RUNNING; the completed runs are rapid-intake's and cirro-qc-stub's.",
   "proves": [
     "Sage-Bionetworks/synapse-web-monorepo#3613",
-    "Sage-Bionetworks/Synapse-Repository-Services#5972"
+    "Sage-Bionetworks/Synapse-Repository-Services#5972",
+    "Sage-Bionetworks/synapse-web-monorepo#3609",
+    "Sage-Bionetworks/synapse-web-monorepo#3610"
   ],
   "user": {
     "role": "act",

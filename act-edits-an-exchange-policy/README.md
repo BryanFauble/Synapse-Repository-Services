@@ -4,7 +4,7 @@ An ACT member changes the access token lifetime in the exchange policy of the OA
 
 **PASS**, recorded 2026-12-14 07:06 UTC on a local stack (`./local/synapse`), signed in as `local-act` (act).
 
-Proves: [synapse-web-monorepo#3616](https://github.com/Sage-Bionetworks/synapse-web-monorepo/pull/3616), [Synapse-Repository-Services#5965](https://github.com/Sage-Bionetworks/Synapse-Repository-Services/pull/5965), [Synapse-Repository-Services#5966](https://github.com/Sage-Bionetworks/Synapse-Repository-Services/pull/5966)
+Proves: [synapse-web-monorepo#3616](https://github.com/Sage-Bionetworks/synapse-web-monorepo/pull/3616), [Synapse-Repository-Services#5965](https://github.com/Sage-Bionetworks/Synapse-Repository-Services/pull/5965), [Synapse-Repository-Services#5966](https://github.com/Sage-Bionetworks/Synapse-Repository-Services/pull/5966), [synapse-web-monorepo#3609](https://github.com/Sage-Bionetworks/synapse-web-monorepo/pull/3609), [synapse-web-monorepo#3610](https://github.com/Sage-Bionetworks/synapse-web-monorepo/pull/3610)
 
 | Repository | Commit |
 |---|---|

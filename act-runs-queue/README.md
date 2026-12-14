@@ -4,7 +4,7 @@ An ACT member's Task Runs tab lists every task's runs in one state, newest first
 
 **PASS**, recorded 2026-12-14 07:06 UTC on a local stack (`./local/synapse`), signed in as `local-act` (act).
 
-Proves: [synapse-web-monorepo#3613](https://github.com/Sage-Bionetworks/synapse-web-monorepo/pull/3613), [Synapse-Repository-Services#5972](https://github.com/Sage-Bionetworks/Synapse-Repository-Services/pull/5972)
+Proves: [synapse-web-monorepo#3613](https://github.com/Sage-Bionetworks/synapse-web-monorepo/pull/3613), [Synapse-Repository-Services#5972](https://github.com/Sage-Bionetworks/Synapse-Repository-Services/pull/5972), [synapse-web-monorepo#3609](https://github.com/Sage-Bionetworks/synapse-web-monorepo/pull/3609), [synapse-web-monorepo#3610](https://github.com/Sage-Bionetworks/synapse-web-monorepo/pull/3610)
 
 | Repository | Commit |
 |---|---|

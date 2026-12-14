@@ -6,7 +6,9 @@
   "proves": [
     "Sage-Bionetworks/synapse-web-monorepo#3616",
     "Sage-Bionetworks/Synapse-Repository-Services#5965",
-    "Sage-Bionetworks/Synapse-Repository-Services#5966"
+    "Sage-Bionetworks/Synapse-Repository-Services#5966",
+    "Sage-Bionetworks/synapse-web-monorepo#3609",
+    "Sage-Bionetworks/synapse-web-monorepo#3610"
   ],
   "user": {
     "role": "act",

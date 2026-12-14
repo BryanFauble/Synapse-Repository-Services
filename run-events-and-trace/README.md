@@ -4,7 +4,7 @@ An ACT member opens completed runs from the Task Runs tab: rapid-intake's run 1 
 
 **PASS**, recorded 2026-12-14 07:07 UTC on a local stack (`./local/synapse`), signed in as `local-act` (act).
 
-Proves: [synapse-web-monorepo#3614](https://github.com/Sage-Bionetworks/synapse-web-monorepo/pull/3614), [Synapse-Repository-Services#5969](https://github.com/Sage-Bionetworks/Synapse-Repository-Services/pull/5969), [Synapse-Repository-Services#5973](https://github.com/Sage-Bionetworks/Synapse-Repository-Services/pull/5973)
+Proves: [synapse-web-monorepo#3614](https://github.com/Sage-Bionetworks/synapse-web-monorepo/pull/3614), [Synapse-Repository-Services#5969](https://github.com/Sage-Bionetworks/Synapse-Repository-Services/pull/5969), [Synapse-Repository-Services#5973](https://github.com/Sage-Bionetworks/Synapse-Repository-Services/pull/5973), [synapse-web-monorepo#3609](https://github.com/Sage-Bionetworks/synapse-web-monorepo/pull/3609), [synapse-web-monorepo#3610](https://github.com/Sage-Bionetworks/synapse-web-monorepo/pull/3610)
 
 | Repository | Commit |
 |---|---|
