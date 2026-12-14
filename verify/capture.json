@@ -1,0 +1,43 @@
+{
+  "slug": "verify",
+  "order": 10,
+  "title": "The stack proves itself: ./local/synapse verify",
+  "summary": "verify checks a file through LocalStack S3, a table through the workers, every queue, the web client, the sign-in app, a Lambda round trip, and that no call reached real AWS.",
+  "proves": [
+    "Sage-Bionetworks/Synapse-Repository-Services#5948",
+    "Sage-Bionetworks/Synapse-Repository-Services#5949",
+    "Sage-Bionetworks/Synapse-Repository-Services#5950",
+    "Sage-Bionetworks/Synapse-Repository-Services#5961",
+    "Sage-Bionetworks/Synapse-Repository-Services#5962"
+  ],
+  "user": null,
+  "features": [],
+  "recordedAt": "2026-12-14T05:27:39.870Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "571dc7f0dc",
+      "dirty": false
+    },
+    "SynapseWebClient": {
+      "commit": "97eb70e838",
+      "dirty": false
+    },
+    "synapse-web-monorepo": {
+      "commit": "82de234c2b",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "./local/synapse status",
+      "file": "01-local-synapse-status.png"
+    },
+    {
+      "caption": "./local/synapse verify passes every check",
+      "file": "02-local-synapse-verify-passes-every-check.png"
+    }
+  ],
+  "video": "video.webm"
+}

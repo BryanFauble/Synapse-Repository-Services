@@ -1,0 +1,17 @@
+$ ./local/synapse status
+SERVICE      STATUS
+backend      Up 2 minutes
+localstack   Up 9 minutes (healthy)
+markdown     Up 2 minutes
+mysql        Up 9 minutes (healthy)
+proxy        Up 2 minutes
+signin       Up 2 minutes
+web          Up 2 minutes
+
+  REST API    http://localhost:8080/services-repository-develop-SNAPSHOT/{repo,auth,file}/v1
+  Admin       HTTP basic admin:<local/.state/admin-secret> on GET http://localhost:8080/services-repository-develop-SNAPSHOT/repo/v1/admin/user/1/token
+  Test users  local/.state/users.json (admin, act, dataManager, contributor) and local/.state/user.json (local-user)
+  Python      synapseclient.Synapse(configPath="/home/ec2-user/BryansGreatWorkspaceSc/Synapse-local/local/.state/synapseConfig"), or synapse --configPath /home/ec2-user/BryansGreatWorkspaceSc/Synapse-local/local/.state/synapseConfig
+  LocalStack  http://localhost.localstack.cloud:4566
+  Web client  http://localhost:8888 (sign in with the test user's token cookie; see local/README.md)
+  Sign-in     http://127.0.0.1:3000, and the OAuth consent page on http://127.0.0.1:3010

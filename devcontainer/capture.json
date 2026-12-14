@@ -1,0 +1,39 @@
+{
+  "slug": "devcontainer",
+  "order": 5,
+  "title": "The whole stack inside the local-synapse-stack devcontainer",
+  "summary": "The local-synapse-stack devcontainer starts with its own Docker engine and every tool, holds no credentials, and runs ./local/synapse up and verify inside the container.",
+  "proves": [
+    "Sage-Bionetworks/Synapse-Repository-Services#5979"
+  ],
+  "user": null,
+  "features": [],
+  "recordedAt": "2026-12-14T06:32:14.072Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "5c019573ad",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "The devcontainer starts, and its Docker engine with it",
+      "file": "01-the-devcontainer-starts-and-its-docker-engine-with-it.png"
+    },
+    {
+      "caption": "Inside: the tools, and no credentials",
+      "file": "02-inside-the-tools-and-no-credentials.png"
+    },
+    {
+      "caption": "Inside: ./local/synapse up builds the checkout and starts the stack",
+      "file": "03-inside-local-synapse-up-builds-the-checkout-and-starts-the-s.png"
+    },
+    {
+      "caption": "Inside: ./local/synapse verify passes every check",
+      "file": "04-inside-local-synapse-verify-passes-every-check.png"
+    }
+  ],
+  "video": "video.webm"
+}

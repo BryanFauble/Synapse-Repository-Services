@@ -1,0 +1,2 @@
+$ npx -y @devcontainers/cli@0.92.0 up --workspace-folder . --config .devcontainer/local-synapse-stack/devcontainer.json 2>&1 | grep -E "Docker [0-9]|outcome" | sed -E "s/\"containerId\":\"[0-9a-f]+\",//"
+{"outcome":"success","remoteUser":"dev","remoteWorkspaceFolder":"/home/ec2-user/BryansGreatWorkspaceSc/Synapse-devcontainer","ociAuthDiagnostics":{"authLookupWouldBeBlocked":false,"authLookupBlockedKinds":[],"authLookupBlockedReasons":[],"registryRedirectWouldPreventCredentialForwarding":false,"authServerRedirect":false}}

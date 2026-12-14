@@ -1,0 +1,71 @@
+{
+  "slug": "share-a-project",
+  "order": 110,
+  "title": "Share a project with another user",
+  "summary": "A data manager adds the contributor to a project's sharing settings in the web client with \"Can edit\", and the contributor, in their own browser, then finds the project shared with them and opens it.",
+  "proves": [
+    "Sage-Bionetworks/Synapse-Repository-Services#5950"
+  ],
+  "user": {
+    "role": "dataManager",
+    "userName": "local-data-manager",
+    "userId": "3412393"
+  },
+  "features": [],
+  "recordedAt": "2026-12-14T05:54:31.310Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "571dc7f0dc",
+      "dirty": false
+    },
+    "SynapseWebClient": {
+      "commit": "97eb70e838",
+      "dirty": false
+    },
+    "synapse-web-monorepo": {
+      "commit": "82de234c2b",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "The new project syn9602672, signed in as @local-data-manager",
+      "file": "01-the-new-project-syn9602672-signed-in-as-local-data-manager.png"
+    },
+    {
+      "caption": "Project Tools lists Project Sharing Settings",
+      "file": "02-project-tools-lists-project-sharing-settings.png"
+    },
+    {
+      "caption": "Project Sharing Settings: only @local-data-manager, the Administrator, has access",
+      "file": "03-project-sharing-settings-only-local-data-manager-the-adminis.png"
+    },
+    {
+      "caption": "Searching by user name finds @local-contributor",
+      "file": "04-searching-by-user-name-finds-local-contributor.png"
+    },
+    {
+      "caption": "@local-contributor added; the permission levels to choose from",
+      "file": "05-local-contributor-added-the-permission-levels-to-choose-from.png"
+    },
+    {
+      "caption": "@local-contributor set to \"Can edit\", ready to save",
+      "file": "06-local-contributor-set-to-can-edit-ready-to-save.png"
+    },
+    {
+      "caption": "Saved, and the sharing settings reopened: @local-contributor has \"Can edit\"",
+      "file": "07-saved-and-the-sharing-settings-reopened-local-contributor-ha.png"
+    },
+    {
+      "caption": "@local-contributor's own browser: Your Projects, \"Shared directly with me\", lists the project",
+      "file": "08-local-contributor-s-own-browser-your-projects-shared-directl.png"
+    },
+    {
+      "caption": "@local-contributor opens the project, and can edit its wiki",
+      "file": "09-local-contributor-opens-the-project-and-can-edit-its-wiki.png"
+    }
+  ],
+  "video": "video.webm"
+}

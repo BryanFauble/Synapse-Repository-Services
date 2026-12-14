@@ -1,0 +1,48 @@
+{
+  "slug": "sign-in-with-synapse",
+  "order": 40,
+  "title": "\"Sign in with Synapse\": the OAuth consent page and the token exchange",
+  "summary": "A third-party app sends a signed-in user to the stack's OAuth authorization endpoint, the local consent page; the user allows it, the app gets a code and exchanges it for tokens whose issuer is the stack.",
+  "proves": [
+    "Sage-Bionetworks/Synapse-Repository-Services#5961",
+    "Sage-Bionetworks/synapse-web-monorepo#3599"
+  ],
+  "user": {
+    "role": "contributor",
+    "userName": "local-contributor",
+    "userId": "3412394"
+  },
+  "features": [],
+  "recordedAt": "2026-12-14T05:28:22.732Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "571dc7f0dc",
+      "dirty": false
+    },
+    "SynapseWebClient": {
+      "commit": "97eb70e838",
+      "dirty": false
+    },
+    "synapse-web-monorepo": {
+      "commit": "82de234c2b",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "The consent page at http://127.0.0.1:3010, the stack's authorization endpoint",
+      "file": "01-the-consent-page-at-http-127-0-0-1-3010-the-stack-s-authoriz.png"
+    },
+    {
+      "caption": "Allowed: the app receives an authorization code",
+      "file": "02-allowed-the-app-receives-an-authorization-code.png"
+    },
+    {
+      "caption": "The app exchanges the code: the tokens are the stack's, for this user",
+      "file": "03-the-app-exchanges-the-code-the-tokens-are-the-stack-s-for-th.png"
+    }
+  ],
+  "video": "video.webm"
+}

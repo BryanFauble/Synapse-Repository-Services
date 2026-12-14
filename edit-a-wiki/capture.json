@@ -1,0 +1,48 @@
+{
+  "slug": "edit-a-wiki",
+  "order": 60,
+  "title": "Write a project's wiki in markdown",
+  "summary": "A contributor writes a project's wiki in markdown (a heading, bold text, a bulleted list and a table), saves it, and the page renders it.",
+  "proves": [
+    "Sage-Bionetworks/Synapse-Repository-Services#5950",
+    "Sage-Bionetworks/Synapse-Repository-Services#5949"
+  ],
+  "user": {
+    "role": "contributor",
+    "userName": "local-contributor",
+    "userId": "3412394"
+  },
+  "features": [],
+  "recordedAt": "2026-12-14T05:34:41.474Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "571dc7f0dc",
+      "dirty": false
+    },
+    "SynapseWebClient": {
+      "commit": "97eb70e838",
+      "dirty": false
+    },
+    "synapse-web-monorepo": {
+      "commit": "82de234c2b",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "The new project's Wiki tab, with no content yet",
+      "file": "01-the-new-project-s-wiki-tab-with-no-content-yet.png"
+    },
+    {
+      "caption": "\"Edit Wiki\" opens the editor; the markdown has a heading, bold text, a list and a table",
+      "file": "02-edit-wiki-opens-the-editor-the-markdown-has-a-heading-bold-t.png"
+    },
+    {
+      "caption": "Saved and reloaded: the wiki renders the heading, bold text, list and table",
+      "file": "03-saved-and-reloaded-the-wiki-renders-the-heading-bold-text-li.png"
+    }
+  ],
+  "video": "video.webm"
+}

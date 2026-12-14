@@ -1,0 +1,35 @@
+{
+  "slug": "python-client",
+  "order": 20,
+  "title": "synapseclient against the local stack",
+  "summary": "synapseclient, pointed at the stack with configPath, signs in, creates a project, uploads a file to LocalStack S3 and downloads it.",
+  "proves": [
+    "Sage-Bionetworks/Synapse-Repository-Services#5949"
+  ],
+  "user": null,
+  "features": [],
+  "recordedAt": "2026-12-14T05:28:00.089Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "571dc7f0dc",
+      "dirty": false
+    },
+    "SynapseWebClient": {
+      "commit": "97eb70e838",
+      "dirty": false
+    },
+    "synapse-web-monorepo": {
+      "commit": "82de234c2b",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "A synapseclient session: sign in, project, upload, download",
+      "file": "01-a-synapseclient-session-sign-in-project-upload-download.png"
+    }
+  ],
+  "video": "video.webm"
+}

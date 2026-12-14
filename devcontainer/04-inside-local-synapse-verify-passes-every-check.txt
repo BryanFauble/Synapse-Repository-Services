@@ -1,0 +1,9 @@
+$ npx -y @devcontainers/cli@0.92.0 exec --workspace-folder . --config .devcontainer/local-synapse-stack/devcontainer.json bash -lc './local/synapse verify' 2>&1 | grep -v '^\['
+
+==> Verifying the running stack
+  OK    the REST API answers as the local stack
+  OK    LocalStack has every queue Synapse-Stack-Builder names, with its dead-letter queue
+  OK    a file goes up and comes back through LocalStack's S3
+  OK    a table's rows go through the workers and come back from a query
+  OK    the local markdown service renders markdown
+  OK    no call reached real AWS or a Sage service (checked the backend's log)

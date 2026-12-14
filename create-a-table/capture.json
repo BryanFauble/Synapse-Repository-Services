@@ -1,0 +1,64 @@
+{
+  "slug": "create-a-table",
+  "order": 90,
+  "title": "Create a table, add rows and query it",
+  "summary": "A data manager creates a table with string, integer and date columns in the web client, adds four rows, and the stack's workers build it so a facet filter and a SQL query return the matching rows.",
+  "proves": [
+    "Sage-Bionetworks/Synapse-Repository-Services#5949",
+    "Sage-Bionetworks/Synapse-Repository-Services#5950"
+  ],
+  "user": {
+    "role": "dataManager",
+    "userName": "local-data-manager",
+    "userId": "3412393"
+  },
+  "features": [],
+  "recordedAt": "2026-12-14T05:43:54.924Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "571dc7f0dc",
+      "dirty": false
+    },
+    "SynapseWebClient": {
+      "commit": "97eb70e838",
+      "dirty": false
+    },
+    "synapse-web-monorepo": {
+      "commit": "82de234c2b",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "The new project's Tables tab, with no tables yet",
+      "file": "01-the-new-project-s-tables-tab-with-no-tables-yet.png"
+    },
+    {
+      "caption": "Table/View, Table: a faceted string column, an integer column and a date column",
+      "file": "02-table-view-table-a-faceted-string-column-an-integer-column-a.png"
+    },
+    {
+      "caption": "Created \"Bird sightings\": the table page, with no rows yet",
+      "file": "03-created-bird-sightings-the-table-page-with-no-rows-yet.png"
+    },
+    {
+      "caption": "Edit Table opens Edit Rows, where four rows are entered",
+      "file": "04-edit-table-opens-edit-rows-where-four-rows-are-entered.png"
+    },
+    {
+      "caption": "Saved: the table's query results list the four rows",
+      "file": "05-saved-the-table-s-query-results-list-the-four-rows.png"
+    },
+    {
+      "caption": "The species facet set to heron: the two heron rows",
+      "file": "06-the-species-facet-set-to-heron-the-two-heron-rows.png"
+    },
+    {
+      "caption": "A SQL query in the query box: rows with 3 or more sightings, most first",
+      "file": "07-a-sql-query-in-the-query-box-rows-with-3-or-more-sightings-m.png"
+    }
+  ],
+  "video": "video.webm"
+}

@@ -1,0 +1,60 @@
+{
+  "slug": "download-and-annotate",
+  "order": 80,
+  "title": "Annotate a file and download it",
+  "summary": "A contributor adds annotations to a file in the web client and downloads it; the browser fetches the bytes from LocalStack S3 and they match the file page's MD5.",
+  "proves": [
+    "Sage-Bionetworks/Synapse-Repository-Services#5950",
+    "Sage-Bionetworks/SynapseWebClient#6125"
+  ],
+  "user": {
+    "role": "contributor",
+    "userName": "local-contributor",
+    "userId": "3412394"
+  },
+  "features": [],
+  "recordedAt": "2026-12-14T06:26:44.222Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "571dc7f0dc",
+      "dirty": false
+    },
+    "SynapseWebClient": {
+      "commit": "97eb70e838",
+      "dirty": false
+    },
+    "synapse-web-monorepo": {
+      "commit": "82de234c2b",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "The file's page: genes.csv, 50 Bytes, MD5 885e4b4ead66dda5a3096dff8a3c4d00",
+      "file": "01-the-file-s-page-genes-csv-50-bytes-md5-885e4b4ead66dda5a3096.png"
+    },
+    {
+      "caption": "\"Annotations\": the file has none yet",
+      "file": "02-annotations-the-file-has-none-yet.png"
+    },
+    {
+      "caption": "\"Edit\": the annotations assay = rnaSeq and tissue = cortex entered",
+      "file": "03-edit-the-annotations-assay-rnaseq-and-tissue-cortex-entered.png"
+    },
+    {
+      "caption": "Saved: the Annotations dialog lists them",
+      "file": "04-saved-the-annotations-dialog-lists-them.png"
+    },
+    {
+      "caption": "\"Download Options\" offers \"Download File\"",
+      "file": "05-download-options-offers-download-file.png"
+    },
+    {
+      "caption": "The downloaded file came from LocalStack S3 and has the same bytes and MD5",
+      "file": "06-the-downloaded-file-came-from-localstack-s3-and-has-the-same.png"
+    }
+  ],
+  "video": "video.webm"
+}

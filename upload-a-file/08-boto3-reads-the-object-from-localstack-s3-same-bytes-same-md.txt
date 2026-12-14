@@ -1,0 +1,9 @@
+$ python3 /home/ec2-user/BryansGreatWorkspaceSc/captures/local/scripts/upload-a-file.py syn9602660
+syn9602660 file handle 31: s3://devdata.sagebase.org/3412394/39c59abd-1929-48f1-b5ae-5ca482ef2ace/measurements.csv
+file handle contentMd5: dc4b87aeda3794fa045851f77a88b1ba, contentSize: 49
+LocalStack S3 (http://localhost:4566) holds that object: 49 bytes, MD5 dc4b87aeda3794fa045851f77a88b1ba
+sample,value
+A,1.5
+B,2.25
+recorded,1797226866125
+MD5 matches the file handle

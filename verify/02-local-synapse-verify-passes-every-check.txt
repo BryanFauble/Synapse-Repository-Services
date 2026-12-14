@@ -1,0 +1,12 @@
+$ ./local/synapse verify
+
+==> Verifying the running stack
+  OK    the REST API answers as the local stack
+  OK    LocalStack has every queue Synapse-Stack-Builder names, with its dead-letter queue
+  OK    a file goes up and comes back through LocalStack's S3
+  OK    a table's rows go through the workers and come back from a query
+  OK    the local markdown service renders markdown
+  OK    a Lambda function reaches the backend, and the backend reaches its function URL
+  OK    no call reached real AWS or a Sage service (checked the backend's log)
+  OK    the web client answers, and its page may call the local API
+  OK    the sign-in app and the OAuth consent page answer, the stack sends OAuth sign-ins to that page, and the sign-in app does not make test users enroll in two-factor authentication

@@ -1,0 +1,71 @@
+{
+  "slug": "create-a-team",
+  "order": 120,
+  "title": "Create a team and invite a member",
+  "summary": "A data manager creates a team in the web client and invites the contributor by user name; the contributor, in their own browser, sees the invitation, joins, and shows up in the team's member list.",
+  "proves": [
+    "Sage-Bionetworks/Synapse-Repository-Services#5950"
+  ],
+  "user": {
+    "role": "dataManager",
+    "userName": "local-data-manager",
+    "userId": "3412393"
+  },
+  "features": [],
+  "recordedAt": "2026-12-14T05:56:01.041Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "571dc7f0dc",
+      "dirty": false
+    },
+    "SynapseWebClient": {
+      "commit": "97eb70e838",
+      "dirty": false
+    },
+    "synapse-web-monorepo": {
+      "commit": "82de234c2b",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "Your Teams, signed in as @local-data-manager",
+      "file": "01-your-teams-signed-in-as-local-data-manager.png"
+    },
+    {
+      "caption": "Create a New Team, named \"Capture team 1797227609450\"",
+      "file": "02-create-a-new-team-named-capture-team-1797227609450.png"
+    },
+    {
+      "caption": "The new team's page, with @local-data-manager as its manager",
+      "file": "03-the-new-team-s-page-with-local-data-manager-as-its-manager.png"
+    },
+    {
+      "caption": "Team Actions offers Invite User",
+      "file": "04-team-actions-offers-invite-user.png"
+    },
+    {
+      "caption": "Invite User: @local-contributor, found by user name, with a message",
+      "file": "05-invite-user-local-contributor-found-by-user-name-with-a-mess.png"
+    },
+    {
+      "caption": "Sent: the team page lists the pending invitation to @local-contributor",
+      "file": "06-sent-the-team-page-lists-the-pending-invitation-to-local-con.png"
+    },
+    {
+      "caption": "@local-contributor's own browser: the invitation waits under Pending Team Invitations",
+      "file": "07-local-contributor-s-own-browser-the-invitation-waits-under-p.png"
+    },
+    {
+      "caption": "@local-contributor clicks Join: the team is now one of their teams",
+      "file": "08-local-contributor-clicks-join-the-team-is-now-one-of-their-t.png"
+    },
+    {
+      "caption": "Back as @local-data-manager: the team page lists @local-contributor under Members",
+      "file": "09-back-as-local-data-manager-the-team-page-lists-local-contrib.png"
+    }
+  ],
+  "video": "video.webm"
+}

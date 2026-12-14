@@ -1,0 +1,47 @@
+{
+  "slug": "create-project",
+  "order": 50,
+  "title": "Create a project in the web client",
+  "summary": "A user creates a project from the Projects dashboard and lands on the new project's page.",
+  "proves": [
+    "Sage-Bionetworks/Synapse-Repository-Services#5950"
+  ],
+  "user": {
+    "role": "local",
+    "userName": "local-user",
+    "userId": "3412391"
+  },
+  "features": [],
+  "recordedAt": "2026-12-14T05:59:19.632Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "571dc7f0dc",
+      "dirty": false
+    },
+    "SynapseWebClient": {
+      "commit": "97eb70e838",
+      "dirty": false
+    },
+    "synapse-web-monorepo": {
+      "commit": "82de234c2b",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "The Projects dashboard",
+      "file": "01-the-projects-dashboard.png"
+    },
+    {
+      "caption": "\"Create a New Project\" opens the dialog, named \"Capture project 1797227921207\"",
+      "file": "02-create-a-new-project-opens-the-dialog-named-capture-project-.png"
+    },
+    {
+      "caption": "Saved: the new project's page, showing its name",
+      "file": "03-saved-the-new-project-s-page-showing-its-name.png"
+    }
+  ],
+  "video": "video.webm"
+}

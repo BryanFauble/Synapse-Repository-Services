@@ -1,0 +1,54 @@
+{
+  "slug": "sign-in",
+  "order": 30,
+  "title": "Sign in to the web client through the sign-in app",
+  "summary": "The synapse.org web client sends a signed-out user to SageAccountWeb, which signs a seeded user in with no two-factor enrollment and returns them to the web client, signed in.",
+  "proves": [
+    "Sage-Bionetworks/Synapse-Repository-Services#5950",
+    "Sage-Bionetworks/Synapse-Repository-Services#5961",
+    "Sage-Bionetworks/synapse-web-monorepo#3599",
+    "Sage-Bionetworks/SynapseWebClient#6125"
+  ],
+  "user": null,
+  "features": [],
+  "recordedAt": "2026-12-14T05:58:40.623Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "571dc7f0dc",
+      "dirty": false
+    },
+    "SynapseWebClient": {
+      "commit": "97eb70e838",
+      "dirty": false
+    },
+    "synapse-web-monorepo": {
+      "commit": "82de234c2b",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "The web client, signed out",
+      "file": "01-the-web-client-signed-out.png"
+    },
+    {
+      "caption": "\"Log in\" opens the sign-in app on port 3000",
+      "file": "02-log-in-opens-the-sign-in-app-on-port-3000.png"
+    },
+    {
+      "caption": "The seeded user local-user signs in with a password",
+      "file": "03-the-seeded-user-local-user-signs-in-with-a-password.png"
+    },
+    {
+      "caption": "Signed in, with no two-factor enrollment page",
+      "file": "04-signed-in-with-no-two-factor-enrollment-page.png"
+    },
+    {
+      "caption": "Back on the web client, signed in",
+      "file": "05-back-on-the-web-client-signed-in.png"
+    }
+  ],
+  "video": "video.webm"
+}

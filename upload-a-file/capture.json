@@ -1,0 +1,68 @@
+{
+  "slug": "upload-a-file",
+  "order": 70,
+  "title": "Upload a file to a folder in the web client",
+  "summary": "A contributor creates a folder in the web client and uploads a CSV through its upload dialog; the browser sends it straight to LocalStack S3, where boto3 finds the object with the MD5 the file page shows.",
+  "proves": [
+    "Sage-Bionetworks/Synapse-Repository-Services#5950",
+    "Sage-Bionetworks/SynapseWebClient#6125"
+  ],
+  "user": {
+    "role": "contributor",
+    "userName": "local-contributor",
+    "userId": "3412394"
+  },
+  "features": [],
+  "recordedAt": "2026-12-14T05:41:27.489Z",
+  "result": "PASS",
+  "error": null,
+  "commits": {
+    "Synapse-Repository-Services": {
+      "commit": "571dc7f0dc",
+      "dirty": false
+    },
+    "SynapseWebClient": {
+      "commit": "97eb70e838",
+      "dirty": false
+    },
+    "synapse-web-monorepo": {
+      "commit": "82de234c2b",
+      "dirty": false
+    }
+  },
+  "steps": [
+    {
+      "caption": "The new project syn9602658, its Files tab empty",
+      "file": "01-the-new-project-syn9602658-its-files-tab-empty.png"
+    },
+    {
+      "caption": "\"New Folder\" opens a dialog; the folder is named \"Raw data\"",
+      "file": "02-new-folder-opens-a-dialog-the-folder-is-named-raw-data.png"
+    },
+    {
+      "caption": "Saved: the Files tab lists the folder \"Raw data\"",
+      "file": "03-saved-the-files-tab-lists-the-folder-raw-data.png"
+    },
+    {
+      "caption": "Inside the folder, \"Upload/Link File\" opens the upload dialog",
+      "file": "04-inside-the-folder-upload-link-file-opens-the-upload-dialog.png"
+    },
+    {
+      "caption": "measurements.csv chosen and uploaded from the browser to LocalStack S3",
+      "file": "05-measurements-csv-chosen-and-uploaded-from-the-browser-to-loc.png"
+    },
+    {
+      "caption": "\"Finish\": the folder lists measurements.csv",
+      "file": "06-finish-the-folder-lists-measurements-csv.png"
+    },
+    {
+      "caption": "The file's page: measurements.csv, 49 Bytes, MD5 dc4b87aeda3794fa045851f77a88b1ba",
+      "file": "07-the-file-s-page-measurements-csv-49-bytes-md5-dc4b87aeda3794.png"
+    },
+    {
+      "caption": "boto3 reads the object from LocalStack S3: same bytes, same MD5",
+      "file": "08-boto3-reads-the-object-from-localstack-s3-same-bytes-same-md.png"
+    }
+  ],
+  "video": "video.webm"
+}

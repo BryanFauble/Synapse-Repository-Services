@@ -1,0 +1,10 @@
+$ python3 /home/ec2-user/BryansGreatWorkspaceSc/captures/local/scripts/python-client.py
+repoEndpoint: http://localhost:8080/services-repository-develop-SNAPSHOT/repo/v1
+signed in as: local-user
+created project: syn9602625 Python client capture 1797226078
+uploaded file: syn9602626, file handle 3 in s3://devdata.sagebase.org/3412391/46476381-da5a-4b40-b519-bcbe579d83c7/measurements.csv
+LocalStack S3 (http://localhost:4566) holds that object: 26 bytes
+downloaded measurements.csv:
+sample,value
+A,1.5
+B,2.25
