@@ -1,6 +1,6 @@
 # Captures: the master list
 
-Updated 2026-12-14 07:16 UTC.
+Updated 2026-12-14 07:52 UTC.
 
 ## local-synapse-stack: what the local stack runs
 
