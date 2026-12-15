@@ -109,21 +109,6 @@ public interface OpenIDConnectManager {
 	ValidatedAccessToken validateAccessToken(String accessToken) throws UnauthorizedException;
 
 	/**
-	 * Record the user's consent for an executor's client to act for them, in a TaskRun, with the maxScopes of the
-	 * client's exchange policy. The consent lasts as long as an authorization of a client does, revoking the client's
-	 * access deletes it, and a change to the policy's maxScopes leaves it unmatched.
-	 *
-	 * @throws IllegalArgumentException if the client has no exchange policy that allows execution consent
-	 */
-	void grantExecutorConsent(Long userId, String clientId);
-
-	/**
-	 * @return true if the client's exchange policy allows execution consent, and the user's consent for the executor's
-	 *         client to act for them with the policy's maxScopes, in any order, has neither expired nor been revoked
-	 */
-	boolean hasExecutorConsent(Long userId, String clientId);
-
-	/**
 	 * Return true iff the specified user has already granted consent for the given client, socpe and claims
 	 * @param userInfo
 	 * @param authorizationRequest
@@ -161,7 +146,8 @@ public interface OpenIDConnectManager {
 	void revokeToken(String verifiedClientId, OAuthTokenRevocationRequest revocationRequest) throws NotFoundException;
 
 	/**
-	 * Revoke all access tokens and refresh tokens for a user, also revokes personal access tokens and OAuth consent.
+	 * Revoke all access tokens and refresh tokens for a user, also revokes personal access tokens, OAuth consent and the
+	 * user's consents to executors for curation tasks.
 	 * Meant to be used internally, does not perform any authorization checks.
 	 * 
 	 * @param userId

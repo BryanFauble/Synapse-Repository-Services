@@ -12,6 +12,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 
 import org.apache.logging.log4j.LogManager;
@@ -34,11 +35,13 @@ import org.sagebionetworks.repo.model.auth.OAuthClientDao;
 import org.sagebionetworks.repo.model.auth.OAuthRefreshTokenDao;
 import org.sagebionetworks.repo.model.curation.CurationTask;
 import org.sagebionetworks.repo.model.curation.execution.ExternalExecutionTaskProperties;
+import org.sagebionetworks.repo.model.curation.execution.ListTaskExecutorConsentResponse;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskRunEventRequest;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskRunEventResponse;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskRunRequest;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskRunResponse;
 import org.sagebionetworks.repo.model.curation.execution.NextTaskTemplate;
+import org.sagebionetworks.repo.model.curation.execution.TaskExecutorConsent;
 import org.sagebionetworks.repo.model.curation.execution.TaskExecutorRegistration;
 import org.sagebionetworks.repo.model.curation.execution.TaskRun;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunCompleteRequest;
@@ -93,6 +96,8 @@ public class TaskRunManager {
 	static final String CIRRO_INPUT = "synapse-run://samplesheet.csv";
 	static final String ATTEMPTS_USED = "Every invocation attempt failed.";
 	static final String CANCELLED_BY_ACT = "Cancelled by ACT.";
+	static final String CANCELLED_BY_CONSENT_REVOKE = "Cancelled because the run-as user revoked the consent it ran under.";
+	static final String NO_LIVE_CONSENT = "The run-as user has no live consent to the executor for this task. Saving the task again as the run-as user records the consent.";
 	static final String NEXT_TASK_NOT_CREATED = "The run succeeded, but its next task could not be created.";
 	static final String NEXT_TASK_NOT_PERMITTED = "The run succeeded, but the run-as user can no longer create the next task in the task's project.";
 	static final String NEXT_TASK_DATA_TYPE_TAKEN = "The run succeeded, but a task in the project has a dataType that differs from its next task's only by case.";
@@ -116,6 +121,7 @@ public class TaskRunManager {
 	private final OAuthClientDao oauthClientDao;
 	private final UserStatusDao userStatusDao;
 	private final OpenIDConnectManager openIDConnectManager;
+	private final TaskExecutorConsentManager taskExecutorConsentManager;
 	private final OAuthRefreshTokenDao oauthRefreshTokenDao;
 	private final TaskRunNotificationManager taskRunNotificationManager;
 	private final FileHandleManager fileHandleManager;
@@ -130,9 +136,9 @@ public class TaskRunManager {
 	public TaskRunManager(CurationTaskDao curationTaskDao, CurationTaskManager curationTaskManager,
 			AuthorizationManager authorizationManager, TaskRunDao taskRunDao, TaskExecutorDao taskExecutorDao,
 			OAuthClientTokenExchangePolicyDao exchangePolicyDao, OAuthClientDao oauthClientDao, UserStatusDao userStatusDao,
-			OpenIDConnectManager openIDConnectManager, OAuthRefreshTokenDao oauthRefreshTokenDao,
-			TaskRunNotificationManager taskRunNotificationManager, FileHandleManager fileHandleManager, EntityManager entityManager,
-			SidecarValidator sidecarValidator,
+			OpenIDConnectManager openIDConnectManager, TaskExecutorConsentManager taskExecutorConsentManager,
+			OAuthRefreshTokenDao oauthRefreshTokenDao, TaskRunNotificationManager taskRunNotificationManager,
+			FileHandleManager fileHandleManager, EntityManager entityManager, SidecarValidator sidecarValidator,
 			@Qualifier("webhookHttpClient") HttpClient webhookHttpClient,
 			@Qualifier("readCommitedTransactionTemplate") TransactionTemplate readCommitedTransactionTemplate, Clock clock,
 			StackConfiguration stackConfiguration) {
@@ -145,6 +151,7 @@ public class TaskRunManager {
 		this.oauthClientDao = oauthClientDao;
 		this.userStatusDao = userStatusDao;
 		this.openIDConnectManager = openIDConnectManager;
+		this.taskExecutorConsentManager = taskExecutorConsentManager;
 		this.oauthRefreshTokenDao = oauthRefreshTokenDao;
 		this.taskRunNotificationManager = taskRunNotificationManager;
 		this.fileHandleManager = fileHandleManager;
@@ -253,6 +260,68 @@ public class TaskRunManager {
 	}
 
 	/**
+	 * The consents bound to a task, ordered by executorId. The caller needs READ on the task's project.
+	 *
+	 * @throws NotFoundException if the task does not exist
+	 */
+	public ListTaskExecutorConsentResponse listConsents(UserInfo user, Long taskId) {
+		ValidateArgument.required(user, "user");
+		ValidateArgument.required(taskId, "taskId");
+		curationTaskManager.getCurationTask(user, taskId);
+		return new ListTaskExecutorConsentResponse().setPage(taskExecutorConsentManager.list(taskId));
+	}
+
+	/**
+	 * The run-as user's revoke of their consent to a task. The task's consents and every consent derived from them,
+	 * transitively, are deleted, and every run of those tasks that is not COMPLETED is cancelled at once: COMPLETED with
+	 * the outcome CANCELLED, and its tokens revoked.
+	 *
+	 * @throws UnauthorizedException if the caller is not the task's run-as user, or calls with a run's access token
+	 * @throws NotFoundException     if the task does not exist
+	 */
+	@WriteTransaction
+	public void revokeConsent(UserInfo user, Long taskId) {
+		ValidateArgument.required(user, "user");
+		ValidateArgument.required(taskId, "taskId");
+		if (isActingForClient(user)) {
+			throw new UnauthorizedException("A run's access token cannot revoke consent.");
+		}
+		if (!user.getId().equals(getRunAsPrincipalId(getTask(taskId)))) {
+			throw new UnauthorizedException("Only the task's run-as user may revoke its consent.");
+		}
+		cancelActiveRuns(taskExecutorConsentManager.revokeTask(taskId), run -> true, user.getId());
+	}
+
+	/**
+	 * The user's revoke of an OAuth client. Their consents to the client's executor, for every task, are deleted, and
+	 * each of their runs of that executor that is not COMPLETED is cancelled at once. A client that is not an executor
+	 * has no such consents.
+	 */
+	@WriteTransaction
+	public void revokeClientConsents(UserInfo user, String clientId) {
+		ValidateArgument.required(user, "user");
+		ValidateArgument.required(clientId, "clientId");
+		Optional<String> executorId = taskExecutorDao.getExecutorIdForShare(clientId);
+		if (executorId.isEmpty()) {
+			return;
+		}
+		Set<Long> taskIds = taskExecutorConsentManager.revokeExecutor(user.getId(), executorId.get());
+		cancelActiveRuns(taskIds, run -> user.getId().toString().equals(run.getRunAs()) && executorId.get().equals(run.getExecutorId()),
+				user.getId());
+	}
+
+	/**
+	 * @return the principal ID of the task's run-as user, or null if the task has none
+	 */
+	private static Long getRunAsPrincipalId(CurationTask task) {
+		return switch (task.getTaskProperties()) {
+			case UploadTaskProperties upload -> upload.getRunAsPrincipalId();
+			case ExternalExecutionTaskProperties external -> external.getRunAsPrincipalId();
+			default -> null;
+		};
+	}
+
+	/**
 	 * @return the traceparent of the caller's request, or a new trace for a UserInfo built outside a request
 	 */
 	private static String getTraceparent(UserInfo user) {
@@ -260,11 +329,13 @@ public class TaskRunManager {
 	}
 
 	/**
-	 * Moves each RUNNING run that has not changed for its heartbeatSeconds to NEEDS_ATTENTION, then invokes the executor
-	 * of each run that is due. No transaction is held during an executor's HTTP request.
+	 * Warns each run-as user whose consent expires soon, moves each RUNNING run that has not changed for its
+	 * heartbeatSeconds to NEEDS_ATTENTION, then invokes the executor of each run that is due. No transaction is held
+	 * during an executor's HTTP request.
 	 */
 	public void invokeDueRuns() {
 		Date now = clock.now();
+		warnOfExpiringConsents();
 		timeOutSilentRuns(now);
 		for (Long runId : taskRunDao.getDueRunIds(now, DUE_RUNS_PER_CYCLE)) {
 			// An interrupted send returns at once, which would use up an attempt without an invocation
@@ -462,9 +533,33 @@ public class TaskRunManager {
 		if (TaskRunState.COMPLETED == run.getState()) {
 			throw new NameConflictException("The run is already COMPLETED.");
 		}
-		TaskRun cancelled = taskRunDao.update(run.setState(TaskRunState.COMPLETED).setOutcome(TaskRunOutcome.CANCELLED).setMessage(CANCELLED_BY_ACT));
-		taskRunDao.addEvent(event(runId, TaskRunEventType.CANCELLED).setPrincipalId(user.getId().toString()));
-		revokeTokens(runId, user.getId());
+		return cancelLocked(run, user.getId(), CANCELLED_BY_ACT);
+	}
+
+	/**
+	 * Cancels each run of the tasks that passes the check and is still not COMPLETED under its row lock.
+	 *
+	 * @param check       a check on what never changes in a run, such as its run-as user and executor
+	 * @param principalId the user whose request cancels the runs
+	 */
+	private void cancelActiveRuns(Set<Long> taskIds, Predicate<TaskRun> check, Long principalId) {
+		for (Long taskId : taskIds) {
+			for (TaskRun active : taskRunDao.getActiveRuns(taskId)) {
+				if (check.test(active)) {
+					taskRunDao.getForUpdate(active.getRunId()).filter(run -> TaskRunState.COMPLETED != run.getState())
+							.ifPresent(run -> cancelLocked(run, principalId, CANCELLED_BY_CONSENT_REVOKE));
+				}
+			}
+		}
+	}
+
+	/**
+	 * @param run a run that is not COMPLETED, whose row lock the transaction holds
+	 */
+	private TaskRun cancelLocked(TaskRun run, Long principalId, String message) {
+		TaskRun cancelled = taskRunDao.update(run.setState(TaskRunState.COMPLETED).setOutcome(TaskRunOutcome.CANCELLED).setMessage(message));
+		taskRunDao.addEvent(event(run.getRunId(), TaskRunEventType.CANCELLED).setPrincipalId(principalId.toString()));
+		revokeTokens(run.getRunId(), principalId);
 		return cancelled;
 	}
 
@@ -513,7 +608,7 @@ public class TaskRunManager {
 		TaskExecutorRegistration executor = taskExecutorDao.get(run.getExecutorId()).orElse(null);
 		OAuthClientTokenExchangePolicy policy = executor == null ? null : exchangePolicyDao.get(executor.getOauthClientId()).orElse(null);
 		Long runAs = Long.valueOf(run.getRunAs());
-		Optional<String> problem = getInvocationProblem(executor, policy, runAs);
+		Optional<String> problem = getInvocationProblem(executor, policy, run);
 		if (problem.isPresent()) {
 			needsAttentionIf(runId, TaskRunManager::isPending, problem.get());
 			return;
@@ -527,7 +622,7 @@ public class TaskRunManager {
 		recordResponse(runId, attempt, status);
 	}
 
-	private Optional<String> getInvocationProblem(TaskExecutorRegistration executor, OAuthClientTokenExchangePolicy policy, Long runAs) {
+	private Optional<String> getInvocationProblem(TaskExecutorRegistration executor, OAuthClientTokenExchangePolicy policy, TaskRun run) {
 		if (executor == null) {
 			return Optional.of("The run's executor is no longer registered.");
 		}
@@ -538,11 +633,12 @@ public class TaskRunManager {
 		if (policyProblem.isPresent()) {
 			return policyProblem;
 		}
+		Long runAs = Long.valueOf(run.getRunAs());
 		if (userStatusDao.isDisabled(runAs)) {
 			return Optional.of("The run-as user's account is locked.");
 		}
-		if (!openIDConnectManager.hasExecutorConsent(runAs, executor.getOauthClientId())) {
-			return Optional.of("The run-as user has not consented to the executor's scopes. Saving the task again as the run-as user records the consent.");
+		if (taskExecutorConsentManager.getLiveConsent(run.getTaskId(), runAs, run.getExecutorId()).isEmpty()) {
+			return Optional.of(NO_LIVE_CONSENT);
 		}
 		return Optional.empty();
 	}
@@ -613,6 +709,24 @@ public class TaskRunManager {
 
 	private static boolean isPending(TaskRun run) {
 		return TaskRunState.PENDING == run.getState();
+	}
+
+	/**
+	 * Warns each run-as user once of a consent they gave that expires soon. A warning is claimed before it is sent, so a
+	 * warning that fails is logged and never sent again.
+	 */
+	private void warnOfExpiringConsents() {
+		try {
+			for (TaskExecutorConsent consent : taskExecutorConsentManager.claimExpiryWarnings()) {
+				try {
+					taskRunNotificationManager.sendConsentExpiryWarning(consent);
+				} catch (RuntimeException e) {
+					LOG.error("The expiry warning of the consent to executor {} for task {} was not sent.", consent.getExecutorId(), consent.getTaskId(), e);
+				}
+			}
+		} catch (RuntimeException e) {
+			LOG.warn("The consent expiry check failed with {}", e.getClass().getName());
+		}
 	}
 
 	/**
@@ -738,8 +852,7 @@ public class TaskRunManager {
 		if (!authorizationManager.canAccess(runAs, task.getProjectId(), ObjectType.ENTITY, ACCESS_TYPE.CREATE).isAuthorized()) {
 			return Optional.of(NEXT_TASK_NOT_PERMITTED);
 		}
-		// The run-as user checked the template and consented to its executor when they saved this task; the run's own
-		// access token, which authenticates this completion, must not record consent again
+		// The run-as user checked the template when they saved this task, so the next task is created as it is
 		CurationTask next = curationTaskDao.createCurationTask(runAs.getId(), new CurationTask()
 				.setProjectId(task.getProjectId())
 				.setDataType(dataType)
@@ -751,6 +864,13 @@ public class TaskRunManager {
 						.setOnErrorNotifyPrincipalId(template.getOnErrorNotifyPrincipalId())
 						.setInputTaskId(task.getTaskId())
 						.setInputRunId(run.getRunId())));
+		// The next task's consent derives from this task's consent to the next task's executor; without it, the next
+		// task's run needs attention when it is invoked
+		Optional<TaskExecutorConsent> source = taskExecutorConsentManager.getLiveConsent(task.getTaskId(), runAs.getId(), template.getExecutorId());
+		if (source.isPresent()) {
+			taskExecutorDao.get(template.getExecutorId())
+					.ifPresent(executor -> taskExecutorConsentManager.grant(next.getTaskId(), runAs.getId(), List.of(executor), source.get()));
+		}
 		createRun(new TaskRun()
 				.setTaskId(next.getTaskId())
 				.setTrigger(TaskRunTrigger.ON_COMPLETED)

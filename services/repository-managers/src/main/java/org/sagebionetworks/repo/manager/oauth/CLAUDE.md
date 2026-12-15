@@ -12,7 +12,7 @@ Each OIDC claim is produced by its own `OIDCClaimProvider` `@Service` bean (`cla
 
 The RFC 8693 token exchange issues an executor's OAuth client an access token that acts for a run's run-as user.
 Its signed `act`, `synapse_task_id` and `synapse_run_id` claims (`ClaimsJsonUtil`) reach managers as `CallersContext.actorClientId`, `taskId` and `taskRunId` on `UserInfo.getContext()`, and async jobs keep that context.
-Such a token may never record consent, start work, or change the executor registry.
+Such a token may never give consent of its own, start work, or change the executor registry; it may save a task only for the executors its run's task's consent covers, and the consents that save records derive from that consent (see `manager/curation/CLAUDE.md`, "Consent").
 `@RequiredScope` does not see `act`, so every such call checks `TaskRunManager.isActingForClient` itself.
 
 ## Notes

@@ -502,13 +502,14 @@ public class ITCurationTaskRunTest {
 		// the run's access token acts as the run-as user
 		assertEquals(dataManagerId.toString(), executor.getMyProfile().getOwnerId());
 
-		// a run's access token can neither record the run-as user's consent nor start a run
+		// a run's access token can save a task only for its own executor, which an Upload Task delegates no other to, and
+		// cannot start a run
 		CurationTask manualTask = new CurationTask()
 				.setProjectId(project.getId())
 				.setDataType("manual:qc")
 				.setTaskProperties(new ExternalExecutionTaskProperties().setExecutorId(cirroId).setRunAsPrincipalId(dataManagerId));
 		String saveMessage = assertThrows(SynapseForbiddenException.class, () -> executor.createCurationTask(manualTask)).getMessage();
-		assertEquals("A run's access token cannot save runAsPrincipalId; the run-as user must save the task.", saveMessage);
+		assertEquals("The executor '" + cirroId + "' is neither the run's executor nor one of its task's delegatedExecutorIds.", saveMessage);
 		Long manualTaskId = dataManager.createCurationTask(manualTask).getTaskId();
 		String startMessage = assertThrows(SynapseForbiddenException.class, () -> executor.startTaskRun(manualTaskId)).getMessage();
 		assertEquals("A run's access token cannot start a run.", startMessage);
@@ -633,7 +634,7 @@ public class ITCurationTaskRunTest {
 				.setDataType("manual:after-delete")
 				.setTaskProperties(new ExternalExecutionTaskProperties().setExecutorId(cirroId).setRunAsPrincipalId(dataManagerId));
 		String orphanedSaveMessage = assertThrows(SynapseForbiddenException.class, () -> executor.createCurationTask(afterDelete)).getMessage();
-		assertEquals("A run's access token cannot save runAsPrincipalId; the run-as user must save the task.", orphanedSaveMessage);
+		assertEquals("A run's access token may save a task only while its run is active.", orphanedSaveMessage);
 		String orphanedSubmitMessage = assertThrows(SynapseForbiddenException.class,
 				() -> submit(executor, taskId, submission)).getMessage();
 		assertEquals("A run's access token cannot submit to a task.", orphanedSubmitMessage);

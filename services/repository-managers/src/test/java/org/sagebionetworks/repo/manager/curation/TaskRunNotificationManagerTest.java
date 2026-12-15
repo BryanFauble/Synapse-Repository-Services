@@ -5,6 +5,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.util.Date;
 import java.util.Map;
 import java.util.Set;
 
@@ -22,6 +23,7 @@ import org.sagebionetworks.repo.model.AuthorizationConstants;
 import org.sagebionetworks.repo.model.UserInfo;
 import org.sagebionetworks.repo.model.curation.CurationTask;
 import org.sagebionetworks.repo.model.curation.execution.ExternalExecutionTaskProperties;
+import org.sagebionetworks.repo.model.curation.execution.TaskExecutorConsent;
 import org.sagebionetworks.repo.model.curation.execution.TaskRun;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunState;
 import org.sagebionetworks.repo.model.curation.execution.UploadTaskProperties;
@@ -146,5 +148,25 @@ public class TaskRunNotificationManagerTest {
 		});
 
 		verifyNoInteractions(mockTemplatedMessageSender, mockUserManager);
+	}
+
+	@Test
+	public void testSendConsentExpiryWarning() {
+		when(mockUserManager.getUserInfo(RUN_AS_ID)).thenReturn(runAs);
+		// 2025-01-31T23:30:00Z, a UTC date
+		TaskExecutorConsent consent = new TaskExecutorConsent().setTaskId(987L).setPrincipalId(RUN_AS_ID.toString()).setExecutorId("<intake>")
+				.setGrantedOn(new Date(1_706_743_800_000L)).setExpiresOn(new Date(1_738_366_200_000L));
+
+		// call under test
+		manager.sendConsentExpiryWarning(consent);
+
+		verify(mockTemplatedMessageSender).sendMessage(MessageTemplate.builder()
+				.withSender(runAs)
+				.withRecipients(Set.of("101"))
+				.withTemplateFile("message/TaskExecutorConsentExpiryNotification.html.vtl")
+				.withSubject("Your consent to a curation task's executor expires soon")
+				// The template is HTML
+				.withContext(Map.of("taskId", 987L, "executorId", "&lt;intake&gt;", "expiresOn", "2025-01-31"))
+				.build());
 	}
 }

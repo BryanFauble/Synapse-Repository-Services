@@ -72,11 +72,13 @@ import org.sagebionetworks.repo.model.auth.OAuthRefreshTokenDao;
 import org.sagebionetworks.repo.model.curation.CurationTask;
 import org.sagebionetworks.repo.model.curation.execution.CirroLaunch;
 import org.sagebionetworks.repo.model.curation.execution.ExternalExecutionTaskProperties;
+import org.sagebionetworks.repo.model.curation.execution.ListTaskExecutorConsentResponse;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskRunEventRequest;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskRunEventResponse;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskRunRequest;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskRunResponse;
 import org.sagebionetworks.repo.model.curation.execution.NextTaskTemplate;
+import org.sagebionetworks.repo.model.curation.execution.TaskExecutorConsent;
 import org.sagebionetworks.repo.model.curation.execution.TaskExecutorRegistration;
 import org.sagebionetworks.repo.model.curation.execution.TaskRun;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunCompleteRequest;
@@ -126,6 +128,8 @@ public class TaskRunManagerTest {
 	private UserStatusDao mockUserStatusDao;
 	@Mock
 	private OpenIDConnectManager mockOpenIDConnectManager;
+	@Mock
+	private TaskExecutorConsentManager mockConsentManager;
 	@Mock
 	private OAuthRefreshTokenDao mockRefreshTokenDao;
 	@Mock
@@ -177,7 +181,8 @@ public class TaskRunManagerTest {
 		when(mockStackConfiguration.getStackIssuer()).thenReturn("https://repo-prod.dev.sagebase.org/auth/v1");
 		when(mockStackConfiguration.getStackInstance()).thenReturn("123");
 		manager = new TaskRunManager(mockCurationTaskDao, mockCurationTaskManager, mockAuthorizationManager, mockTaskRunDao, mockTaskExecutorDao,
-				mockExchangePolicyDao, mockOAuthClientDao, mockUserStatusDao, mockOpenIDConnectManager, mockRefreshTokenDao, mockNotificationManager,
+				mockExchangePolicyDao, mockOAuthClientDao, mockUserStatusDao, mockOpenIDConnectManager, mockConsentManager, mockRefreshTokenDao,
+				mockNotificationManager,
 				mockFileHandleManager,
 				mockEntityManager, mockSidecarValidator, mockHttpClient,
 				mockTransactionTemplate, mockClock, mockStackConfiguration);
@@ -266,6 +271,11 @@ public class TaskRunManagerTest {
 		user.setContext(new CallersContext());
 		when(mockAuthorizationManager.isACTTeamMemberOrAdmin(user)).thenReturn(true);
 		return user;
+	}
+
+	private static TaskExecutorConsent consent(Long taskId, String executorId) {
+		return new TaskExecutorConsent().setTaskId(taskId).setPrincipalId(RUN_AS_ID.toString()).setExecutorId(executorId)
+				.setGrantedOn(new Date(1_690_000_000_000L)).setExpiresOn(new Date(1_721_536_000_000L));
 	}
 
 	private TaskRun cancelledRun() {
@@ -605,7 +615,7 @@ public class TaskRunManagerTest {
 		when(mockExchangePolicyDao.get(executor.getOauthClientId())).thenReturn(Optional.of(policy(executor.getOauthClientId())));
 		when(mockOAuthClientDao.isOauthClientVerified(executor.getOauthClientId())).thenReturn(true);
 		when(mockUserStatusDao.isDisabled(RUN_AS_ID)).thenReturn(false);
-		when(mockOpenIDConnectManager.hasExecutorConsent(RUN_AS_ID, executor.getOauthClientId())).thenReturn(true);
+		when(mockConsentManager.getLiveConsent(run.getTaskId(), RUN_AS_ID, run.getExecutorId())).thenReturn(Optional.of(consent(run.getTaskId(), run.getExecutorId())));
 		// The subject token lives as long as the executor's exchange policy says
 		when(mockOpenIDConnectManager.createTaskRunSubjectToken(RUN_AS_ID, executor.getOauthClientId(), TASK_ID, RUN_ID,
 				EXECUTOR_SCOPES, SUBJECT_TOKEN_LIFETIME_SECONDS, "https://repo-prod.dev.sagebase.org/auth/v1")).thenReturn(SUBJECT_TOKEN);
@@ -993,14 +1003,14 @@ public class TaskRunManagerTest {
 		when(mockExchangePolicyDao.get("555")).thenReturn(Optional.of(policy("555")));
 		when(mockOAuthClientDao.isOauthClientVerified("555")).thenReturn(true);
 		when(mockUserStatusDao.isDisabled(RUN_AS_ID)).thenReturn(false);
-		when(mockOpenIDConnectManager.hasExecutorConsent(RUN_AS_ID, "555")).thenReturn(false);
+		when(mockConsentManager.getLiveConsent(TASK_ID, RUN_AS_ID, "intake")).thenReturn(Optional.empty());
 		stubPendingRunForUpdate();
 
 		// call under test
 		manager.invokeDueRuns();
 
-		verify(mockTaskRunDao).update(runInState(TaskRunState.NEEDS_ATTENTION).setMessage(
-				"The run-as user has not consented to the executor's scopes. Saving the task again as the run-as user records the consent."));
+		verify(mockTaskRunDao).update(runInState(TaskRunState.NEEDS_ATTENTION).setMessage(TaskRunManager.NO_LIVE_CONSENT));
+		verify(mockTaskRunDao).addEvent(event(RUN_ID, TaskRunEventType.NEEDS_ATTENTION).setMessage(TaskRunManager.NO_LIVE_CONSENT));
 		verify(mockOpenIDConnectManager, never()).createTaskRunSubjectToken(any(), any(), any(), any(), any(), anyLong(), any());
 		verifyNoInteractions(mockHttpClient);
 	}
@@ -1018,7 +1028,7 @@ public class TaskRunManagerTest {
 		when(mockExchangePolicyDao.get("555")).thenReturn(Optional.of(policy("555")));
 		when(mockOAuthClientDao.isOauthClientVerified("555")).thenReturn(true);
 		when(mockUserStatusDao.isDisabled(RUN_AS_ID)).thenReturn(false);
-		when(mockOpenIDConnectManager.hasExecutorConsent(RUN_AS_ID, "555")).thenReturn(true);
+		when(mockConsentManager.getLiveConsent(TASK_ID, RUN_AS_ID, "intake")).thenReturn(Optional.of(consent(TASK_ID, "intake")));
 		when(mockOpenIDConnectManager.createTaskRunSubjectToken(RUN_AS_ID, "555", TASK_ID, RUN_ID, EXECUTOR_SCOPES,
 				SUBJECT_TOKEN_LIFETIME_SECONDS, "https://repo-prod.dev.sagebase.org/auth/v1")).thenReturn(SUBJECT_TOKEN);
 		stubResponse(202);
@@ -1814,6 +1824,8 @@ public class TaskRunManagerTest {
 				.thenReturn(AuthorizationStatus.authorized());
 		when(mockCurationTaskDao.createCurationTask(RUN_AS_ID, nextTask()))
 				.thenReturn(new CurationTask().setTaskId(988L));
+		when(mockConsentManager.getLiveConsent(TASK_ID, RUN_AS_ID, "cirro")).thenReturn(Optional.of(consent(TASK_ID, "cirro")));
+		when(mockTaskExecutorDao.get("cirro")).thenReturn(Optional.of(cirro));
 		when(mockTaskRunDao.create(nextRun())).thenReturn(nextRun().setRunId(RUN_ID + 1));
 
 		// call under test
@@ -1829,7 +1841,8 @@ public class TaskRunManagerTest {
 		verifyNoInteractions(mockNotificationManager);
 		// The completion commits before the next task is created in a transaction of its own
 		verify(mockTransactionTemplate, times(2)).execute(any(TransactionCallback.class));
-		// The run's access token completes the run, so it records no consent
+		// The next task's consent derives from the completed run's task's; the run's access token gives none of its own
+		verify(mockConsentManager).grant(988L, RUN_AS_ID, List.of(cirro), consent(TASK_ID, "cirro"));
 		verifyNoInteractions(mockCurationTaskManager, mockOpenIDConnectManager);
 		InOrder inOrder = inOrder(mockCurationTaskDao);
 		inOrder.verify(mockCurationTaskDao).getEtagForCurationTaskForUpdate(TASK_ID);
@@ -2164,5 +2177,175 @@ public class TaskRunManagerTest {
 				new TaskRunCompleteRequest()));
 
 		verifyNoInteractions(mockTaskRunDao, mockRefreshTokenDao);
+	}
+
+	@Test
+	public void testListConsents() {
+		List<TaskExecutorConsent> consents = List.of(consent(TASK_ID, "cirro"), consent(TASK_ID, "intake"));
+		when(mockCurationTaskManager.getCurationTask(contributor, TASK_ID)).thenReturn(uploadTask);
+		when(mockConsentManager.list(TASK_ID)).thenReturn(consents);
+
+		// call under test
+		ListTaskExecutorConsentResponse result = manager.listConsents(contributor, TASK_ID);
+
+		assertEquals(new ListTaskExecutorConsentResponse().setPage(consents), result);
+	}
+
+	@Test
+	public void testListConsentsWithoutRead() {
+		when(mockCurationTaskManager.getCurationTask(contributor, TASK_ID)).thenThrow(new UnauthorizedException("no READ"));
+
+		// call under test
+		assertThrows(UnauthorizedException.class, () -> manager.listConsents(contributor, TASK_ID));
+
+		verifyNoInteractions(mockConsentManager);
+	}
+
+	private static TaskRun cancelledByConsentRevoke(TaskRun run) {
+		return run.setState(TaskRunState.COMPLETED).setOutcome(TaskRunOutcome.CANCELLED).setMessage(TaskRunManager.CANCELLED_BY_CONSENT_REVOKE);
+	}
+
+	@Test
+	public void testRevokeConsentCancelsActiveRunsOfTaskAndDerivedTasks() {
+		Long derivedTaskId = 988L;
+		Long derivedRunId = RUN_ID + 1;
+		when(mockCurationTaskDao.getCurationTask(TASK_ID)).thenReturn(Optional.of(externalExecutionTask()));
+		when(mockConsentManager.revokeTask(TASK_ID)).thenReturn(Set.of(TASK_ID, derivedTaskId));
+		when(mockTaskRunDao.getActiveRuns(TASK_ID)).thenReturn(List.of(runInState(TaskRunState.RUNNING)));
+		when(mockTaskRunDao.getActiveRuns(derivedTaskId)).thenReturn(List.of(pendingRun().setRunId(derivedRunId).setTaskId(derivedTaskId)));
+		when(mockTaskRunDao.getForUpdate(RUN_ID)).thenReturn(Optional.of(runInState(TaskRunState.RUNNING)));
+		when(mockTaskRunDao.getForUpdate(derivedRunId)).thenReturn(Optional.of(pendingRun().setRunId(derivedRunId).setTaskId(derivedTaskId)));
+		when(mockTaskRunDao.getRefreshTokenId(RUN_ID)).thenReturn(Optional.of(777L));
+		when(mockTaskRunDao.getRefreshTokenId(derivedRunId)).thenReturn(Optional.empty());
+
+		// call under test
+		manager.revokeConsent(runAsUser, TASK_ID);
+
+		verify(mockTaskRunDao).update(cancelledByConsentRevoke(runInState(TaskRunState.RUNNING)));
+		verify(mockTaskRunDao).update(cancelledByConsentRevoke(pendingRun().setRunId(derivedRunId).setTaskId(derivedTaskId)));
+		verify(mockTaskRunDao).addEvent(event(RUN_ID, TaskRunEventType.CANCELLED).setPrincipalId(RUN_AS_ID.toString()));
+		verify(mockTaskRunDao).addEvent(event(derivedRunId, TaskRunEventType.CANCELLED).setPrincipalId(RUN_AS_ID.toString()));
+		verify(mockRefreshTokenDao).deleteToken("777");
+		verify(mockTaskRunDao).addEvent(event(RUN_ID, TaskRunEventType.TOKENS_REVOKED).setPrincipalId(RUN_AS_ID.toString()));
+		verifyNoInteractions(mockNotificationManager);
+	}
+
+	@Test
+	public void testRevokeConsentWithRunCompletedBeforeItsLock() {
+		when(mockCurationTaskDao.getCurationTask(TASK_ID)).thenReturn(Optional.of(externalExecutionTask()));
+		when(mockConsentManager.revokeTask(TASK_ID)).thenReturn(Set.of(TASK_ID));
+		when(mockTaskRunDao.getActiveRuns(TASK_ID)).thenReturn(List.of(runInState(TaskRunState.RUNNING)));
+		when(mockTaskRunDao.getForUpdate(RUN_ID)).thenReturn(Optional.of(completedRun(TaskRunOutcome.SUCCEEDED, null)));
+
+		// call under test
+		manager.revokeConsent(runAsUser, TASK_ID);
+
+		verify(mockTaskRunDao, never()).update(any());
+		verify(mockTaskRunDao, never()).addEvent(any());
+		verifyNoInteractions(mockRefreshTokenDao);
+	}
+
+	@Test
+	public void testRevokeConsentWithOtherUser() {
+		when(mockCurationTaskDao.getCurationTask(TASK_ID)).thenReturn(Optional.of(externalExecutionTask()));
+
+		// call under test
+		String message = assertThrows(UnauthorizedException.class, () -> manager.revokeConsent(contributor, TASK_ID)).getMessage();
+
+		assertEquals("Only the task's run-as user may revoke its consent.", message);
+		verifyNoInteractions(mockConsentManager, mockTaskRunDao);
+	}
+
+	@Test
+	public void testRevokeConsentWithRunAccessToken() {
+		// call under test
+		String message = assertThrows(UnauthorizedException.class, () -> manager.revokeConsent(boundRunToken, TASK_ID)).getMessage();
+
+		assertEquals("A run's access token cannot revoke consent.", message);
+		verifyNoInteractions(mockCurationTaskDao, mockConsentManager, mockTaskRunDao);
+	}
+
+	@Test
+	public void testRevokeClientConsentsCancelsTheUsersRunsOfTheExecutor() {
+		when(mockTaskExecutorDao.getExecutorIdForShare("555")).thenReturn(Optional.of("intake"));
+		when(mockConsentManager.revokeExecutor(RUN_AS_ID, "intake")).thenReturn(Set.of(TASK_ID));
+		when(mockTaskRunDao.getActiveRuns(TASK_ID)).thenReturn(List.of(
+				runInState(TaskRunState.RUNNING),
+				runInState(TaskRunState.RUNNING).setRunId(RUN_ID + 1).setExecutorId("cirro"),
+				runInState(TaskRunState.PENDING).setRunId(RUN_ID + 2).setRunAs("202")));
+		when(mockTaskRunDao.getForUpdate(RUN_ID)).thenReturn(Optional.of(runInState(TaskRunState.RUNNING)));
+		when(mockTaskRunDao.getRefreshTokenId(RUN_ID)).thenReturn(Optional.of(777L));
+
+		// call under test
+		manager.revokeClientConsents(runAsUser, "555");
+
+		verify(mockTaskRunDao).update(cancelledByConsentRevoke(runInState(TaskRunState.RUNNING)));
+		verify(mockTaskRunDao, times(1)).update(any());
+		verify(mockTaskRunDao, never()).getForUpdate(RUN_ID + 1);
+		verify(mockTaskRunDao, never()).getForUpdate(RUN_ID + 2);
+		verify(mockRefreshTokenDao).deleteToken("777");
+	}
+
+	@Test
+	public void testRevokeClientConsentsWithClientNotAnExecutor() {
+		when(mockTaskExecutorDao.getExecutorIdForShare("555")).thenReturn(Optional.empty());
+
+		// call under test
+		manager.revokeClientConsents(runAsUser, "555");
+
+		verifyNoInteractions(mockConsentManager, mockTaskRunDao);
+	}
+
+	@Test
+	public void testInvokeDueRunsWarnsOfExpiringConsents() {
+		Date now = new Date(createdOn.getTime() + 1_000L);
+		when(mockClock.now()).thenReturn(now);
+		TaskExecutorConsent failing = consent(TASK_ID, "intake");
+		TaskExecutorConsent warned = consent(TASK_ID + 1, "cirro");
+		when(mockConsentManager.claimExpiryWarnings()).thenReturn(List.of(failing, warned));
+		doThrow(new IllegalStateException("The message was not sent.")).when(mockNotificationManager).sendConsentExpiryWarning(failing);
+
+		// call under test
+		manager.invokeDueRuns();
+
+		// Each claimed warning is sent once, and one that fails stops neither the others nor the invocations
+		verify(mockNotificationManager, times(1)).sendConsentExpiryWarning(failing);
+		verify(mockNotificationManager, times(1)).sendConsentExpiryWarning(warned);
+		verify(mockTaskRunDao).getDueRunIds(now, TaskRunManager.DUE_RUNS_PER_CYCLE);
+	}
+
+	@Test
+	public void testInvokeDueRunsWithConsentExpiryCheckFailing() {
+		Date now = new Date(createdOn.getTime() + 1_000L);
+		when(mockClock.now()).thenReturn(now);
+		when(mockConsentManager.claimExpiryWarnings()).thenThrow(new IllegalStateException("database unavailable"));
+
+		// call under test
+		manager.invokeDueRuns();
+
+		verifyNoInteractions(mockNotificationManager);
+		verify(mockTaskRunDao).getDueRunIds(now, TaskRunManager.DUE_RUNS_PER_CYCLE);
+	}
+
+	@Test
+	public void testCompleteWithNextTaskAndNoLiveConsentToItsExecutor() {
+		stubRunningRunForCompletion();
+		TaskRun completed = completedRun(TaskRunOutcome.SUCCEEDED, null);
+		when(mockTaskRunDao.update(completedRun(TaskRunOutcome.SUCCEEDED, null))).thenReturn(completed);
+		when(mockTaskRunDao.getRefreshTokenId(RUN_ID)).thenReturn(Optional.of(777L));
+		when(mockCurationTaskDao.getCurationTask(TASK_ID)).thenReturn(Optional.of(uploadTask));
+		when(mockCurationTaskDao.getMatchingDataType(123L, "qc:source-1:batch-1")).thenReturn(Optional.empty());
+		when(mockAuthorizationManager.canAccess(boundRunToken, "syn123", ObjectType.ENTITY, ACCESS_TYPE.CREATE))
+				.thenReturn(AuthorizationStatus.authorized());
+		when(mockCurationTaskDao.createCurationTask(RUN_AS_ID, nextTask())).thenReturn(new CurationTask().setTaskId(988L));
+		when(mockConsentManager.getLiveConsent(TASK_ID, RUN_AS_ID, "cirro")).thenReturn(Optional.empty());
+		when(mockTaskRunDao.create(nextRun())).thenReturn(nextRun().setRunId(RUN_ID + 1));
+
+		// call under test
+		manager.complete(boundRunToken, TASK_ID, RUN_ID, new TaskRunCompleteRequest().setOutcome(TaskRunOutcome.SUCCEEDED));
+
+		// The next task's run needs attention when it is invoked
+		verify(mockTaskRunDao).create(nextRun());
+		verify(mockConsentManager, never()).grant(any(), any(), any(), any());
 	}
 }

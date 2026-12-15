@@ -1,5 +1,7 @@
 package org.sagebionetworks.repo.manager.curation;
 
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
@@ -12,6 +14,7 @@ import org.sagebionetworks.repo.manager.message.MessageTemplate;
 import org.sagebionetworks.repo.manager.message.TemplatedMessageSender;
 import org.sagebionetworks.repo.model.curation.CurationTask;
 import org.sagebionetworks.repo.model.curation.execution.ExternalExecutionTaskProperties;
+import org.sagebionetworks.repo.model.curation.execution.TaskExecutorConsent;
 import org.sagebionetworks.repo.model.curation.execution.TaskRun;
 import org.sagebionetworks.repo.model.curation.execution.UploadTaskProperties;
 import org.sagebionetworks.repo.transactions.WriteTransaction;
@@ -19,13 +22,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
 
 /**
- * Tells the people responsible for a curation task's run that the run needs attention.
+ * Tells the people responsible for a curation task's run that the run needs attention, and a run-as user that their
+ * consent to a task's executor expires soon.
  */
 @Service
 public class TaskRunNotificationManager {
 
 	static final String NEEDS_ATTENTION_TEMPLATE = "message/TaskRunNeedsAttentionNotification.html.vtl";
 	static final String NEEDS_ATTENTION_SUBJECT = "A curation task run needs attention";
+	static final String CONSENT_EXPIRY_TEMPLATE = "message/TaskExecutorConsentExpiryNotification.html.vtl";
+	static final String CONSENT_EXPIRY_SUBJECT = "Your consent to a curation task's executor expires soon";
 
 	private final TemplatedMessageSender templatedMessageSender;
 	private final UserManager userManager;
@@ -63,6 +69,25 @@ public class TaskRunNotificationManager {
 				.withRecipients(recipients)
 				.withTemplateFile(NEEDS_ATTENTION_TEMPLATE)
 				.withSubject(NEEDS_ATTENTION_SUBJECT)
+				.withContext(context)
+				.build());
+	}
+
+	/**
+	 * Messages the consent's principal, from themselves, that the executor may act as them for the task until the
+	 * consent expires, and that saving the task again renews it.
+	 */
+	@WriteTransaction
+	public void sendConsentExpiryWarning(TaskExecutorConsent consent) {
+		Map<String, Object> context = Map.of(
+				"taskId", consent.getTaskId(),
+				"executorId", HtmlUtils.htmlEscape(consent.getExecutorId()),
+				"expiresOn", DateTimeFormatter.ISO_LOCAL_DATE.format(consent.getExpiresOn().toInstant().atZone(ZoneOffset.UTC)));
+		templatedMessageSender.sendMessage(MessageTemplate.builder()
+				.withSender(userManager.getUserInfo(Long.valueOf(consent.getPrincipalId())))
+				.withRecipients(Set.of(consent.getPrincipalId()))
+				.withTemplateFile(CONSENT_EXPIRY_TEMPLATE)
+				.withSubject(CONSENT_EXPIRY_SUBJECT)
 				.withContext(context)
 				.build());
 	}

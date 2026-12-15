@@ -36,7 +36,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
-import org.apache.commons.codec.digest.DigestUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -57,6 +56,7 @@ import org.sagebionetworks.repo.manager.NotificationManager;
 import org.sagebionetworks.repo.manager.UserManager;
 import org.sagebionetworks.repo.manager.UserProfileManager;
 import org.sagebionetworks.repo.manager.authentication.PersonalAccessTokenManager;
+import org.sagebionetworks.repo.manager.curation.TaskExecutorConsentManager;
 import org.sagebionetworks.repo.manager.oauth.claimprovider.CompanyClaimProvider;
 import org.sagebionetworks.repo.manager.oauth.claimprovider.EmailClaimProvider;
 import org.sagebionetworks.repo.manager.oauth.claimprovider.EmailVerifiedClaimProvider;
@@ -80,6 +80,7 @@ import org.sagebionetworks.repo.model.auth.IdentityProviderName;
 import org.sagebionetworks.repo.model.auth.OAuthClientDao;
 import org.sagebionetworks.repo.model.auth.OAuthDao;
 import org.sagebionetworks.repo.model.auth.TokenType;
+import org.sagebionetworks.repo.model.curation.execution.TaskExecutorConsent;
 import org.sagebionetworks.repo.model.curation.execution.TaskRun;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunEvent;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunEventType;
@@ -190,6 +191,9 @@ public class OpenIDConnectManagerImplUnitTest {
 
 	@Mock
 	private OAuthClientTokenExchangePolicyDao mockExchangePolicyDao;
+
+	@Mock
+	private TaskExecutorConsentManager mockConsentManager;
 	
 	@InjectMocks
 	private JwtBuilder jwtBuilder;
@@ -2263,7 +2267,6 @@ public class OpenIDConnectManagerImplUnitTest {
 	private static final Map<String, Object> RUN_CLAIMS = Map.of("act", Map.of("sub", OAUTH_CLIENT_ID),
 			"synapse_task_id", TASK_ID.toString(), "synapse_run_id", RUN_ID.toString());
 	// The scopes in name order, after a prefix that keeps the hash apart from an interactive consent's
-	private static final String EXECUTOR_SCOPE_HASH = DigestUtils.sha256Hex("executor:download modify view");
 	private static final long POLICY_ACCESS_TOKEN_LIFETIME_SECONDS = 3600L;
 	private static final long POLICY_MAX_DELEGATION_LIFETIME_SECONDS = 1_209_600L;
 
@@ -2326,14 +2329,13 @@ public class OpenIDConnectManagerImplUnitTest {
 		when(mockTaskRunDao.bindRefreshToken(RUN_ID, RUN_REFRESH_TOKEN_ID)).thenReturn(bound);
 	}
 
-	private void stubExecutorConsent(boolean granted) {
-		stubExecutorConsent(EXECUTOR_SCOPE_HASH, granted);
-	}
-
-	private void stubExecutorConsent(String scopeHash, boolean granted) {
-		when(mockClock.currentTimeMillis()).thenReturn(now.getTime());
-		when(mockOauthDao.lookupAuthorizationConsent(USER_ID_LONG, Long.valueOf(OAUTH_CLIENT_ID), scopeHash,
-				new Date(now.getTime() - 365L * 24L * 3600L * 1000L))).thenReturn(granted);
+	/**
+	 * Stubs the run-as user's consent, bound to the run's task, to the run's executor
+	 */
+	private void stubExecutorConsent(boolean live) {
+		when(mockConsentManager.getLiveConsent(TASK_ID, USER_ID_LONG, EXECUTOR_ID)).thenReturn(live
+				? Optional.of(new TaskExecutorConsent().setTaskId(TASK_ID).setPrincipalId(USER_ID).setExecutorId(EXECUTOR_ID))
+				: Optional.empty());
 	}
 
 	private void stubRunAccessToken(List<OAuthScope> scopes) {
@@ -2341,6 +2343,7 @@ public class OpenIDConnectManagerImplUnitTest {
 	}
 
 	private void stubRunAccessToken(List<OAuthScope> scopes, long lifetimeSeconds) {
+		when(mockClock.currentTimeMillis()).thenReturn(now.getTime());
 		when(mockAuthDao.getAuthenticatedOn(USER_ID_LONG)).thenReturn(now);
 		when(stackConfiguration.getStackIssuer()).thenReturn(STACK_ISSUER);
 		when(oidcTokenManager.createOIDCaccessToken(eq(USER_ID_LONG), eq(STACK_ISSUER), eq(ppid), eq(OAUTH_CLIENT_ID), eq(now.getTime()),
@@ -2448,7 +2451,7 @@ public class OpenIDConnectManagerImplUnitTest {
 		stubConsumedSubjectTokenOfActiveUserWithPolicy(exchangePolicy().setMaxScopes(List.of(OAuthScope.view, OAuthScope.download)));
 		when(mockTaskRunDao.getForUpdate(RUN_ID)).thenReturn(Optional.of(taskRun(TaskRunState.PENDING, USER_ID)));
 		// The run-as user consented again to the narrowed maxScopes after the subject token was minted with the wider ones
-		stubExecutorConsent(DigestUtils.sha256Hex("executor:download view"), true);
+		stubExecutorConsent(true);
 
 		OAuthBadRequestException e = assertTokenExchangeRejected(null);
 
@@ -2686,78 +2689,14 @@ public class OpenIDConnectManagerImplUnitTest {
 	}
 
 	@Test
-	public void testGrantExecutorConsentWithMaxScopesInAnyOrder() {
-		stubExchangePolicy(exchangePolicy().setMaxScopes(List.of(OAuthScope.modify, OAuthScope.view, OAuthScope.download)));
-		when(mockClock.now()).thenReturn(now);
-
+	public void testRevokeUserAccess() {
 		// call under test
-		openIDConnectManagerImpl.grantExecutorConsent(USER_ID_LONG, OAUTH_CLIENT_ID);
+		openIDConnectManagerImpl.revokeUserAccess(USER_ID_LONG);
 
-		verify(mockOauthDao).saveAuthorizationConsent(USER_ID_LONG, Long.valueOf(OAUTH_CLIENT_ID), EXECUTOR_SCOPE_HASH, now);
-	}
-
-	@Test
-	public void testGrantExecutorConsentWithNoExchangePolicy() {
-		when(mockExchangePolicyDao.get(OAUTH_CLIENT_ID)).thenReturn(Optional.empty());
-
-		String message = assertThrows(IllegalArgumentException.class, () -> {
-			// call under test
-			openIDConnectManagerImpl.grantExecutorConsent(USER_ID_LONG, OAUTH_CLIENT_ID);
-		}).getMessage();
-
-		assertEquals("The OAuth client " + OAUTH_CLIENT_ID + " has no exchange policy that allows execution consent.", message);
-		verifyNoInteractions(mockOauthDao);
-	}
-
-	@Test
-	public void testGrantExecutorConsentWithExecutionConsentDisallowed() {
-		stubExchangePolicy(exchangePolicy().setAllowExecutionConsent(false));
-
-		assertThrows(IllegalArgumentException.class, () -> {
-			// call under test
-			openIDConnectManagerImpl.grantExecutorConsent(USER_ID_LONG, OAUTH_CLIENT_ID);
-		});
-
-		verifyNoInteractions(mockOauthDao);
-	}
-
-	@Test
-	public void testHasExecutorConsentWithConsentFromWithinAYear() {
-		stubExchangePolicy(exchangePolicy());
-		stubExecutorConsent(true);
-
-		// call under test
-		assertTrue(openIDConnectManagerImpl.hasExecutorConsent(USER_ID_LONG, OAUTH_CLIENT_ID));
-	}
-
-	@Test
-	public void testHasExecutorConsentWithChangedMaxScopes() {
-		stubExchangePolicy(exchangePolicy().setMaxScopes(List.of(OAuthScope.view)));
-		// The user consented to the policy's earlier maxScopes, which hash differently
-		stubExecutorConsent(DigestUtils.sha256Hex("executor:view"), false);
-
-		// call under test
-		assertFalse(openIDConnectManagerImpl.hasExecutorConsent(USER_ID_LONG, OAUTH_CLIENT_ID));
-	}
-
-	@Test
-	public void testHasExecutorConsentWithNoExchangePolicy() {
-		when(mockExchangePolicyDao.get(OAUTH_CLIENT_ID)).thenReturn(Optional.empty());
-
-		// call under test
-		assertFalse(openIDConnectManagerImpl.hasExecutorConsent(USER_ID_LONG, OAUTH_CLIENT_ID));
-
-		verifyNoInteractions(mockOauthDao);
-	}
-
-	@Test
-	public void testHasExecutorConsentWithExecutionConsentDisallowed() {
-		stubExchangePolicy(exchangePolicy().setAllowExecutionConsent(false));
-
-		// call under test
-		assertFalse(openIDConnectManagerImpl.hasExecutorConsent(USER_ID_LONG, OAUTH_CLIENT_ID));
-
-		verifyNoInteractions(mockOauthDao);
+		verify(oidcTokenManager).revokeOIDCAccessTokens(USER_ID_LONG);
+		verify(oauthRefreshTokenManager).revokeAllRefreshTokens(USER_ID_LONG);
+		verify(mockOauthDao).deleteAllAuthorizationConsents(USER_ID_LONG);
+		verify(mockConsentManager).revokeAll(USER_ID_LONG);
 	}
 
 		@Test

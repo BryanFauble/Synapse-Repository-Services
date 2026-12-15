@@ -663,6 +663,9 @@ public class OpenIDConnectController {
 	/**
 	 * Revoke all refresh tokens and their related access tokens associated with a particular client and the requesting user.
 	 * Note that access tokens that are not associated with refresh tokens cannot be revoked.
+	 * When the client is a curation task executor, the user's
+	 * <a href="${org.sagebionetworks.repo.model.curation.execution.TaskExecutorConsent}">TaskExecutorConsents</a> to it are
+	 * deleted too, for every task, and each of the user's runs of that executor that is not COMPLETED is cancelled at once.
 	 * Users that want to revoke one refresh token should use <a href="${POST.oauth2.audit.tokens.tokenId.revoke}">POST /oauth2/audit/tokens/{tokenId}/revoke</a>.
 	 *
 	 * Additionally, access tokens that are not associated with a refresh token cannot be revoked.

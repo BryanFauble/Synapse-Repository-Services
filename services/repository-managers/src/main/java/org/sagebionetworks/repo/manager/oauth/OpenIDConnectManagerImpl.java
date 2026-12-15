@@ -19,13 +19,13 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.sagebionetworks.StackConfiguration;
 import org.sagebionetworks.manager.util.OAuthPermissionUtils;
 import org.sagebionetworks.repo.manager.NotificationManager;
 import org.sagebionetworks.repo.manager.UserManager;
 import org.sagebionetworks.repo.manager.authentication.PersonalAccessTokenManager;
+import org.sagebionetworks.repo.manager.curation.TaskExecutorConsentManager;
 import org.sagebionetworks.repo.manager.oauth.claimprovider.OIDCClaimProvider;
 import org.sagebionetworks.repo.model.AuthorizationConstants;
 import org.sagebionetworks.repo.model.UserInfo;
@@ -84,10 +84,6 @@ public class OpenIDConnectManagerImpl implements OpenIDConnectManager {
 	// token_type=Bearer, as per https://openid.net/specs/openid-connect-core-1_0.html#TokenResponse
 	private static final String TOKEN_TYPE_BEARER = "Bearer";
 
-	// An interactive consent's hash is of a scope and claims string that ends with "null" or "]", which this never
-	// does, so the two cannot collide
-	private static final String EXECUTOR_CONSENT_HASH_PREFIX = "executor:";
-
 	private static final Map<OIDCClaimName, OIDCClaimsRequestDetails> EMAIL_CLAIMS;
 	static {
 		EMAIL_CLAIMS = new HashMap<OIDCClaimName, OIDCClaimsRequestDetails>();
@@ -134,6 +130,8 @@ public class OpenIDConnectManagerImpl implements OpenIDConnectManager {
 
 	private OAuthClientTokenExchangePolicyDao exchangePolicyDao;
 
+	private TaskExecutorConsentManager taskExecutorConsentManager;
+
 	private StackConfiguration stackConfiguration;
 	
 	@Autowired
@@ -141,7 +139,8 @@ public class OpenIDConnectManagerImpl implements OpenIDConnectManager {
 			PersonalAccessTokenManager personalAccessTokenManager, AuthenticationDAO authDao, OAuthDao oauthDao,
 			OIDCTokenManager oidcTokenManager, NotificationManager notificationManager, UserManager userManager, Clock clock,
 			Map<OIDCClaimName, OIDCClaimProvider> claimProviders, TaskRunDao taskRunDao, UserStatusDao userStatusDao,
-			TaskExecutorDao taskExecutorDao, OAuthClientTokenExchangePolicyDao exchangePolicyDao, StackConfiguration stackConfiguration) {
+			TaskExecutorDao taskExecutorDao, OAuthClientTokenExchangePolicyDao exchangePolicyDao,
+			TaskExecutorConsentManager taskExecutorConsentManager, StackConfiguration stackConfiguration) {
 		this.oauthClientDao = oauthClientDao;
 		this.oauthRefreshTokenManager = oauthRefreshTokenManager;
 		this.personalAccessTokenManager = personalAccessTokenManager;
@@ -156,6 +155,7 @@ public class OpenIDConnectManagerImpl implements OpenIDConnectManager {
 		this.userStatusDao = userStatusDao;
 		this.taskExecutorDao = taskExecutorDao;
 		this.exchangePolicyDao = exchangePolicyDao;
+		this.taskExecutorConsentManager = taskExecutorConsentManager;
 		this.stackConfiguration = stackConfiguration;
 	}
 	
@@ -283,34 +283,6 @@ public class OpenIDConnectManagerImpl implements OpenIDConnectManager {
 				Long.valueOf(authorizationRequest.getClientId()), 
 				getScopeHash(authorizationRequest),
 				notBefore);
-	}
-
-	@Override
-	@WriteTransaction
-	public void grantExecutorConsent(Long userId, String clientId) {
-		OAuthClientTokenExchangePolicy policy = exchangePolicyDao.get(clientId).filter(p -> Boolean.TRUE.equals(p.getAllowExecutionConsent()))
-				.orElseThrow(() -> new IllegalArgumentException("The OAuth client " + clientId + " has no exchange policy that allows execution consent."));
-		oauthDao.saveAuthorizationConsent(userId, Long.valueOf(clientId), getExecutorScopeHash(policy.getMaxScopes()), clock.now());
-	}
-
-	@Override
-	public boolean hasExecutorConsent(Long userId, String clientId) {
-		return exchangePolicyDao.get(clientId).map(policy -> hasExecutorConsent(userId, clientId, policy)).orElse(false);
-	}
-
-	/*
-	 * A consent is to the policy's maxScopes, so a change to them leaves every consent unmatched
-	 */
-	private boolean hasExecutorConsent(Long userId, String clientId, OAuthClientTokenExchangePolicy policy) {
-		if (!Boolean.TRUE.equals(policy.getAllowExecutionConsent())) {
-			return false;
-		}
-		Date notBefore = new Date(clock.currentTimeMillis() - AUTHORIZATION_TIME_OUT_MILLIS);
-		return oauthDao.lookupAuthorizationConsent(userId, Long.valueOf(clientId), getExecutorScopeHash(policy.getMaxScopes()), notBefore);
-	}
-
-	static String getExecutorScopeHash(List<OAuthScope> scopes) {
-		return DigestUtils.sha256Hex(EXECUTOR_CONSENT_HASH_PREFIX + scopes.stream().map(OAuthScope::name).sorted().collect(Collectors.joining(" ")));
 	}
 
 	@Override
@@ -880,6 +852,7 @@ public class OpenIDConnectManagerImpl implements OpenIDConnectManager {
 		oauthRefreshTokenManager.revokeAllRefreshTokens(userId);
 		// Revoke all authorization consents
 		oauthDao.deleteAllAuthorizationConsents(userId);
+		taskExecutorConsentManager.revokeAll(userId);
 	}
 
 	private static OAuthTokenIntrospectionResponse inactiveIntrospectionResponse() {
@@ -1023,8 +996,8 @@ public class OpenIDConnectManagerImpl implements OpenIDConnectManager {
 				.orElseThrow(OpenIDConnectManagerImpl::invalidSubjectToken);
 
 		List<OAuthScope> grantedScopes = ClaimsJsonUtil.getScopeFromClaims(subjectTokenClaims);
-		// The run-as user may have revoked the client, or the policy changed, since the subject token was minted
-		if (!hasExecutorConsent(userId, verifiedClientId, policy)) {
+		// The run-as user may have revoked their consent to the task, or the policy changed, since the subject token was minted
+		if (taskExecutorConsentManager.getLiveConsent(taskId, userId, executorId).isEmpty()) {
 			throw invalidSubjectToken();
 		}
 		List<OAuthScope> scopes = parseScopeString(scope);

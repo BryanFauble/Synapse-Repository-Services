@@ -2,6 +2,8 @@ package org.sagebionetworks.repo.manager.curation;
 
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -11,7 +13,6 @@ import org.sagebionetworks.repo.manager.AccessControlListManager;
 import org.sagebionetworks.repo.manager.AuthorizationManager;
 import org.sagebionetworks.repo.manager.EntityManager;
 import org.sagebionetworks.repo.manager.MessageManager;
-import org.sagebionetworks.repo.manager.oauth.OpenIDConnectManager;
 import org.sagebionetworks.repo.model.ACCESS_TYPE;
 import org.sagebionetworks.repo.model.AuthorizationConstants.BOOTSTRAP_PRINCIPAL;
 import org.sagebionetworks.repo.model.AuthorizationUtils;
@@ -32,13 +33,17 @@ import org.sagebionetworks.repo.model.curation.execution.ExternalExecutionTaskPr
 import org.sagebionetworks.repo.model.curation.execution.NextTaskTemplate;
 import org.sagebionetworks.repo.model.curation.execution.RecordSetGenerationExecutionProperties;
 import org.sagebionetworks.repo.model.curation.execution.SampleSheetGenerationExecutionProperties;
+import org.sagebionetworks.repo.model.curation.execution.TaskExecutorConsent;
 import org.sagebionetworks.repo.model.curation.execution.TaskExecutorRegistration;
+import org.sagebionetworks.repo.model.curation.execution.TaskRun;
+import org.sagebionetworks.repo.model.curation.execution.TaskRunState;
 import org.sagebionetworks.repo.model.curation.execution.UploadTaskProperties;
 import org.sagebionetworks.repo.model.curation.metadata.FileBasedMetadataTaskProperties;
 import org.sagebionetworks.repo.model.curation.metadata.GridSupportedTaskProperties;
 import org.sagebionetworks.repo.model.curation.metadata.RecordBasedMetadataTaskProperties;
 import org.sagebionetworks.repo.model.dbo.curation.CurationTaskDao;
 import org.sagebionetworks.repo.model.dbo.curation.TaskExecutorDao;
+import org.sagebionetworks.repo.model.dbo.curation.TaskRunDao;
 import org.sagebionetworks.repo.model.grid.AuthorizationMode;
 import org.sagebionetworks.repo.model.jdo.KeyFactory;
 import org.sagebionetworks.repo.transactions.WriteTransaction;
@@ -50,26 +55,31 @@ import org.springframework.stereotype.Service;
 @Service
 public class CurationTaskManagerImpl implements CurationTaskManager {
 
+    static final int MAX_DELEGATED_EXECUTORS = 10;
+
     private final CurationTaskDao curationTaskDao;
     private final AuthorizationManager authorizationManager;
     private final AccessControlListManager aclManager;
     private final EntityManager entityManager;
     private final UserGroupDAO userGroupDao;
     private final TaskExecutorDao taskExecutorDao;
-    private final OpenIDConnectManager openIDConnectManager;
+    private final TaskExecutorConsentManager taskExecutorConsentManager;
+    private final TaskRunDao taskRunDao;
     private final MessageManager messageManager;
 
     @Autowired
     public CurationTaskManagerImpl(CurationTaskDao curationTaskDao, AuthorizationManager authorizationManager,
             AccessControlListManager aclManager, EntityManager entityManager, UserGroupDAO userGroupDao,
-            TaskExecutorDao taskExecutorDao, OpenIDConnectManager openIDConnectManager, MessageManager messageManager) {
+            TaskExecutorDao taskExecutorDao, TaskExecutorConsentManager taskExecutorConsentManager, TaskRunDao taskRunDao,
+            MessageManager messageManager) {
         this.curationTaskDao = curationTaskDao;
         this.authorizationManager = authorizationManager;
         this.aclManager = aclManager;
         this.entityManager = entityManager;
         this.userGroupDao = userGroupDao;
         this.taskExecutorDao = taskExecutorDao;
-        this.openIDConnectManager = openIDConnectManager;
+        this.taskExecutorConsentManager = taskExecutorConsentManager;
+        this.taskRunDao = taskRunDao;
         this.messageManager = messageManager;
     }
 
@@ -80,8 +90,12 @@ public class CurationTaskManagerImpl implements CurationTaskManager {
 
         authorizationManager.canAccess(userInfo, curationTask.getProjectId(), ObjectType.ENTITY, ACCESS_TYPE.CREATE).checkAuthorizationOrElseThrow();
 
-        saveExecutorConsents(userInfo, executors);
-        return curationTaskDao.createCurationTask(userInfo.getId(), curationTask);
+        TaskExecutorConsent source = getRunConsentForSave(userInfo, null, executors);
+        CurationTask created = curationTaskDao.createCurationTask(userInfo.getId(), curationTask);
+        if (!executors.isEmpty()) {
+            taskExecutorConsentManager.grant(created.getTaskId(), userInfo.getId(), executors, source);
+        }
+        return created;
     }
 
     @Override
@@ -114,8 +128,15 @@ public class CurationTaskManagerImpl implements CurationTaskManager {
             curationTaskDao.clearActiveSessionId(toUpdate.getTaskId());
         }
 
-        saveExecutorConsents(userInfo, executors);
-        return curationTaskDao.updateCurationTask(userInfo.getId(), toUpdate);
+        TaskExecutorConsent source = getRunConsentForSave(userInfo, toUpdate.getTaskId(), executors);
+        CurationTask updated = curationTaskDao.updateCurationTask(userInfo.getId(), toUpdate);
+        if (executors.isEmpty()) {
+            // A task that no longer names an executor keeps none of its consents
+            taskExecutorConsentManager.revokeTask(toUpdate.getTaskId());
+        } else {
+            taskExecutorConsentManager.grant(toUpdate.getTaskId(), userInfo.getId(), executors, source);
+        }
+        return updated;
     }
 
     @Override
@@ -348,6 +369,7 @@ public class CurationTaskManagerImpl implements CurationTaskManager {
             }
             executors.add(getExecutorSupporting(externalProperties.getExecutorId(), "executorId",
                     ExternalExecutionTaskProperties.class));
+            executors.addAll(getDelegatedExecutors(externalProperties.getDelegatedExecutorIds()));
         } else {
             throw new IllegalArgumentException("Unknown CurationTaskProperties concreteType: " + task.getTaskProperties().getConcreteType());
         }
@@ -356,17 +378,67 @@ public class CurationTaskManagerImpl implements CurationTaskManager {
 
     /**
      * The executor acts as the run-as user, so only that user may name themselves; an administrator cannot do it for
-     * them. Saving records the user's consent, so it must come from the user: an executor acting as the user with a
-     * run's access token cannot give consent for another executor, even once the run is gone.
+     * them. A run's access token of that user may save the task too, under {@link #getRunConsentForSave}.
      */
     private void validateRunAs(UserInfo userInfo, Long runAsPrincipalId) {
         ValidateArgument.required(runAsPrincipalId, "runAsPrincipalId");
         if (!runAsPrincipalId.equals(userInfo.getId())) {
             throw new UnauthorizedException("Only the user named by runAsPrincipalId may save this task.");
         }
-        if (TaskRunManager.isActingForClient(userInfo)) {
-            throw new UnauthorizedException("A run's access token cannot save runAsPrincipalId; the run-as user must save the task.");
+    }
+
+    /**
+     * Saving a task with the run-as user's own credentials records their consent. An executor acting as the user with
+     * a run's access token gives no consent of its own: it may save a task only for the executors the user consented
+     * to for the run's task, and the consents the save records derive from that task's.
+     *
+     * @param taskId    the ID of the task being saved, or null for a new task
+     * @param executors the executors the saved task names
+     * @return the run's task's consent that the save's consents derive from, or null when the caller gives consent with
+     *         their own credentials, or the task names no executor
+     * @throws UnauthorizedException if a run's access token saves its own task, or the run is not active, or its task
+     *                               has no live consent of the user to its executor or to one the saved task names, or
+     *                               the saved task names an executor that is neither the run's executor nor one of its
+     *                               task's delegatedExecutorIds
+     */
+    private TaskExecutorConsent getRunConsentForSave(UserInfo userInfo, Long taskId, List<TaskExecutorRegistration> executors) {
+        if (!TaskRunManager.isActingForClient(userInfo) || executors.isEmpty()) {
+            return null;
         }
+        Long runId = userInfo.getContext().getTaskRunId();
+        TaskRun run = runId == null ? null : taskRunDao.get(runId).orElse(null);
+        if (run == null || !run.getTaskId().equals(userInfo.getContext().getTaskId()) || !userInfo.getId().toString().equals(run.getRunAs())
+                || TaskRunState.COMPLETED == run.getState()) {
+            throw new UnauthorizedException("A run's access token may save a task only while its run is active.");
+        }
+        Long runTaskId = run.getTaskId();
+        // A task whose consents derived from its own would have none that the user gave
+        if (runTaskId.equals(taskId)) {
+            throw new UnauthorizedException("A run's access token cannot save its own task.");
+        }
+        TaskExecutorConsent consent = taskExecutorConsentManager.getLiveConsent(runTaskId, userInfo.getId(), run.getExecutorId())
+                .orElseThrow(() -> new UnauthorizedException("The run's task has no live consent of the run-as user to its executor."));
+        Set<String> delegated = getDelegatedExecutorIds(curationTaskDao.getCurationTask(runTaskId)
+                .orElseThrow(() -> new NotFoundException("Task not found: " + runTaskId)));
+        for (TaskExecutorRegistration executor : executors) {
+            String executorId = executor.getExecutorId();
+            if (!executorId.equals(run.getExecutorId()) && !delegated.contains(executorId)) {
+                throw new UnauthorizedException(String.format(
+                        "The executor '%s' is neither the run's executor nor one of its task's delegatedExecutorIds.", executorId));
+            }
+            // Each consent the save records derives from the run's task's consent to the same executor
+            if (taskExecutorConsentManager.getLiveConsent(runTaskId, userInfo.getId(), executorId).isEmpty()) {
+                throw new UnauthorizedException(String.format("The run's task has no live consent of the run-as user to the executor '%s'.", executorId));
+            }
+        }
+        return consent;
+    }
+
+    private static Set<String> getDelegatedExecutorIds(CurationTask task) {
+        if (task.getTaskProperties() instanceof ExternalExecutionTaskProperties external && external.getDelegatedExecutorIds() != null) {
+            return new HashSet<>(external.getDelegatedExecutorIds());
+        }
+        return Set.of();
     }
 
     /**
@@ -402,21 +474,35 @@ public class CurationTaskManagerImpl implements CurationTaskManager {
 
     private TaskExecutorRegistration getExecutorSupporting(String executorId, String fieldName,
             Class<? extends CurationTaskProperties> propertiesType) {
-        ValidateArgument.required(executorId, fieldName);
-        TaskExecutorRegistration executor = taskExecutorDao.get(executorId).orElseThrow(
-                () -> new IllegalArgumentException(String.format("The %s '%s' does not exist.", fieldName, executorId)));
+        TaskExecutorRegistration executor = getExecutor(executorId, fieldName);
         ValidateArgument.requirement(executor.getSupportedTaskProperties().contains(propertiesType.getName()),
                 String.format("The executor '%s' does not support %s.", executorId, propertiesType.getSimpleName()));
         return executor;
     }
 
+    private TaskExecutorRegistration getExecutor(String executorId, String fieldName) {
+        ValidateArgument.required(executorId, fieldName);
+        return taskExecutorDao.get(executorId).orElseThrow(
+                () -> new IllegalArgumentException(String.format("The %s '%s' does not exist.", fieldName, executorId)));
+    }
+
     /**
-     * Each invocation of an executor checks the run-as user's consent recorded here.
+     * A delegated executor runs the tasks that this task's runs save, of any type it supports.
+     *
+     * @param delegatedExecutorIds the IDs, or null for none
      */
-    private void saveExecutorConsents(UserInfo userInfo, List<TaskExecutorRegistration> executors) {
-        for (TaskExecutorRegistration executor : executors) {
-            openIDConnectManager.grantExecutorConsent(userInfo.getId(), executor.getOauthClientId());
+    private List<TaskExecutorRegistration> getDelegatedExecutors(List<String> delegatedExecutorIds) {
+        if (delegatedExecutorIds == null) {
+            return List.of();
         }
+        Set<String> unique = new LinkedHashSet<>(delegatedExecutorIds);
+        ValidateArgument.requirement(unique.size() <= MAX_DELEGATED_EXECUTORS,
+                "delegatedExecutorIds may name at most " + MAX_DELEGATED_EXECUTORS + " executors.");
+        List<TaskExecutorRegistration> executors = new ArrayList<>();
+        for (String executorId : unique) {
+            executors.add(getExecutor(executorId, "delegatedExecutorIds"));
+        }
+        return executors;
     }
 
     /**

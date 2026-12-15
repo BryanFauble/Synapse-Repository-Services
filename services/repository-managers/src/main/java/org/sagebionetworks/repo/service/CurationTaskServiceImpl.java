@@ -9,6 +9,7 @@ import org.sagebionetworks.repo.model.curation.CurationTask;
 import org.sagebionetworks.repo.model.curation.ListCurationTaskRequest;
 import org.sagebionetworks.repo.model.curation.ListCurationTaskResponse;
 import org.sagebionetworks.repo.model.curation.TaskStatus;
+import org.sagebionetworks.repo.model.curation.execution.ListTaskExecutorConsentResponse;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskExecutorRequest;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskExecutorResponse;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskRunEventRequest;
@@ -150,5 +151,15 @@ public class CurationTaskServiceImpl implements CurationTaskService {
     @Override
     public TaskRun cancelTaskRun(Long userId, Long taskId, Long runId) {
         return taskRunManager.cancel(userManager.getUserInfo(userId), taskId, runId);
+    }
+
+    @Override
+    public ListTaskExecutorConsentResponse listTaskConsents(Long userId, Long taskId) {
+        return taskRunManager.listConsents(userManager.getUserInfo(userId), taskId);
+    }
+
+    @Override
+    public void revokeTaskConsent(Long userId, Long taskId) {
+        taskRunManager.revokeConsent(userManager.getUserInfo(userId), taskId);
     }
 }

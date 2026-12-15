@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.sagebionetworks.StackConfigurationSingleton;
 import org.sagebionetworks.repo.manager.UserManager;
+import org.sagebionetworks.repo.manager.curation.TaskRunManager;
 import org.sagebionetworks.repo.manager.oauth.OAuthClientManager;
 import org.sagebionetworks.repo.manager.oauth.OAuthRefreshTokenManager;
 import org.sagebionetworks.repo.manager.oauth.OIDCTokenManager;
@@ -84,6 +85,9 @@ public class OpenIDConnectServiceImpl implements OpenIDConnectService {
 
 	@Autowired
 	private OIDCTokenManager oidcTokenManager;
+
+	@Autowired
+	private TaskRunManager taskRunManager;
 
 	@Override
 	public OAuthClient createOpenIDConnectClient(Long userId, OAuthClient oauthClient) throws ServiceUnavailableException {
@@ -261,6 +265,7 @@ public class OpenIDConnectServiceImpl implements OpenIDConnectService {
 	@Override
 	public void revokeTokensForUserClientPair(Long userId, String clientId) {
 		UserInfo userInfo = userManager.getUserInfo(userId);
+		taskRunManager.revokeClientConsents(userInfo, clientId);
 		oauthRefreshTokenManager.revokeRefreshTokensForUserClientPair(userInfo, clientId);
 	}
 

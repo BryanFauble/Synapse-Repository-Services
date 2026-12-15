@@ -4,6 +4,12 @@ Curation task runs.
 A run's executor is an OAuth client that acts for the run-as user with a run's access token (see `manager/oauth/CLAUDE.md`, "Run access tokens").
 The client's exchange policy gates the invocation, the token exchange, refresh and consent.
 
+## Consent
+
+- A run-as user's consent is bound to one task, to one executor (`TaskExecutorConsentManager`), and is what the invocation and the token exchange check.
+- Saving a task with the user's own credentials replaces the task's consents with new ones for 365 days; saving it with a run's access token replaces them with consents derived from the run's task's consent to the same executor, which expire with it.
+- A derived consent is live only while its source is live. Revoking a task's consent deletes every consent derived from it too, and cancels the active runs of each task that lost one.
+
 ## Run lifecycle
 
 - `TaskRunManager` moves a run PENDING → RUNNING → COMPLETED, or to NEEDS_ATTENTION.

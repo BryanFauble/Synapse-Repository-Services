@@ -17,6 +17,7 @@ import org.sagebionetworks.repo.model.curation.CurationTask;
 import org.sagebionetworks.repo.model.curation.ListCurationTaskRequest;
 import org.sagebionetworks.repo.model.curation.ListCurationTaskResponse;
 import org.sagebionetworks.repo.model.curation.TaskStatus;
+import org.sagebionetworks.repo.model.curation.execution.ListTaskExecutorConsentResponse;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskExecutorRequest;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskExecutorResponse;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskRunEventRequest;
@@ -605,5 +606,46 @@ public class CurationTaskController {
             @PathVariable Long runId,
             @RequestBody ListTaskRunEventRequest request) {
         return service.listTaskRunEvents(userId, taskId, runId, request);
+    }
+
+    /**
+     * List the <a href="${org.sagebionetworks.repo.model.curation.execution.TaskExecutorConsent}">TaskExecutorConsents</a>
+     * bound to a task, ordered by executorId. Saving an Upload Task or an External Execution task with the run-as user's
+     * own credentials records that user's consent to each executor the task names, for 365 days; saving it with a run's
+     * access token records consents derived from the run's task's, which last as long as those do. The caller needs
+     * READ on the task's project. A task that does not exist gets 404.
+     *
+     * @param userId
+     * @param taskId the ID of the task
+     * @return the task's consents
+     */
+    @RequiredScope({view})
+    @ResponseStatus(HttpStatus.OK)
+    @RequestMapping(value = UrlHelpers.CURATION_TASK_CONSENT, method = RequestMethod.GET)
+    public @ResponseBody
+    ListTaskExecutorConsentResponse listTaskConsents(
+            @RequestParam(value = AuthorizationConstants.USER_ID_PARAM) Long userId,
+            @PathVariable Long taskId) {
+        return service.listTaskConsents(userId, taskId);
+    }
+
+    /**
+     * Revoke the run-as user's consent to a task: delete the task's
+     * <a href="${org.sagebionetworks.repo.model.curation.execution.TaskExecutorConsent}">TaskExecutorConsents</a> and
+     * every consent derived from them, transitively, and cancel at once every run of those tasks that is not
+     * COMPLETED: each becomes COMPLETED with the outcome CANCELLED, and its tokens are revoked. Only the task's run-as
+     * user may call this, with their own credentials; any other caller, and an access token bound to a run, gets 403.
+     * Saving the task again records the consent again. A task that does not exist gets 404.
+     *
+     * @param userId
+     * @param taskId the ID of the task
+     */
+    @RequiredScope({view, modify})
+    @ResponseStatus(HttpStatus.OK)
+    @RequestMapping(value = UrlHelpers.CURATION_TASK_CONSENT, method = RequestMethod.DELETE)
+    public void revokeTaskConsent(
+            @RequestParam(value = AuthorizationConstants.USER_ID_PARAM) Long userId,
+            @PathVariable Long taskId) {
+        service.revokeTaskConsent(userId, taskId);
     }
 }
