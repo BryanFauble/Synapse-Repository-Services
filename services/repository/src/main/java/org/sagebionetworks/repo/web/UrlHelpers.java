@@ -1302,6 +1302,8 @@ public class UrlHelpers {
 	public static final String OAUTH_2_AUDIT_CLIENTS = OAUTH_2_AUDIT + "/grantedClients";
 	public static final String OAUTH_2_AUDIT_CLIENT_TOKENS = OAUTH_2_AUDIT_CLIENTS + "/{clientId}/tokens";
 	public static final String OAUTH_2_AUDIT_CLIENT_REVOKE = OAUTH_2_AUDIT_CLIENTS + "/{clientId}/revoke";
+	// Endpoint for an executor's OAuth client to start a run of the task that names it
+	public static final String OAUTH_2_EXECUTOR_RUN = AUTH_OAUTH_2 + "/executor/run";
 	
 	// Endpoint for two factor authentication
 	public static final String TWO_FA = "/2fa";

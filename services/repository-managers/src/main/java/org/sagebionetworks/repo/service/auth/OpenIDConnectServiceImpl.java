@@ -14,6 +14,8 @@ import org.sagebionetworks.repo.manager.oauth.OpenIDConnectManager;
 import org.sagebionetworks.repo.model.AccessControlList;
 import org.sagebionetworks.repo.model.AuthorizationConstants;
 import org.sagebionetworks.repo.model.UserInfo;
+import org.sagebionetworks.repo.model.curation.execution.TaskRun;
+import org.sagebionetworks.repo.model.curation.execution.TaskRunClientStartRequest;
 import org.sagebionetworks.repo.model.oauth.JsonWebKeySet;
 import org.sagebionetworks.repo.model.oauth.OAuthAuthorizationResponse;
 import org.sagebionetworks.repo.model.oauth.OAuthClient;
@@ -267,6 +269,11 @@ public class OpenIDConnectServiceImpl implements OpenIDConnectService {
 		UserInfo userInfo = userManager.getUserInfo(userId);
 		taskRunManager.revokeClientConsents(userInfo, clientId);
 		oauthRefreshTokenManager.revokeRefreshTokensForUserClientPair(userInfo, clientId);
+	}
+
+	@Override
+	public TaskRun startTaskRunAsClient(String verifiedClientId, TaskRunClientStartRequest request) {
+		return taskRunManager.startAsClient(verifiedClientId, request);
 	}
 
 	@Override

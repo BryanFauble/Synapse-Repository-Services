@@ -29,6 +29,7 @@ import org.sagebionetworks.repo.model.FileEntity;
 import org.sagebionetworks.repo.model.NameConflictException;
 import org.sagebionetworks.repo.model.NextPageToken;
 import org.sagebionetworks.repo.model.ObjectType;
+import org.sagebionetworks.repo.model.TraceParentThreadLocal;
 import org.sagebionetworks.repo.model.UnauthorizedException;
 import org.sagebionetworks.repo.model.UserInfo;
 import org.sagebionetworks.repo.model.auth.OAuthClientDao;
@@ -44,6 +45,7 @@ import org.sagebionetworks.repo.model.curation.execution.NextTaskTemplate;
 import org.sagebionetworks.repo.model.curation.execution.TaskExecutorConsent;
 import org.sagebionetworks.repo.model.curation.execution.TaskExecutorRegistration;
 import org.sagebionetworks.repo.model.curation.execution.TaskRun;
+import org.sagebionetworks.repo.model.curation.execution.TaskRunClientStartRequest;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunCompleteRequest;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunContext;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunEvent;
@@ -98,6 +100,8 @@ public class TaskRunManager {
 	static final String CANCELLED_BY_ACT = "Cancelled by ACT.";
 	static final String CANCELLED_BY_CONSENT_REVOKE = "Cancelled because the run-as user revoked the consent it ran under.";
 	static final String NO_LIVE_CONSENT = "The run-as user has no live consent to the executor for this task. Saving the task again as the run-as user records the consent.";
+	// The size of the externalReference a client may give a run
+	static final int MAX_EXTERNAL_REFERENCE_LENGTH = 256;
 	static final String NEXT_TASK_NOT_CREATED = "The run succeeded, but its next task could not be created.";
 	static final String NEXT_TASK_NOT_PERMITTED = "The run succeeded, but the run-as user can no longer create the next task in the task's project.";
 	static final String NEXT_TASK_DATA_TYPE_TAKEN = "The run succeeded, but a task in the project has a dataType that differs from its next task's only by case.";
@@ -257,6 +261,69 @@ public class TaskRunManager {
 				.setExecutorId(external.getExecutorId())
 				.setHeartbeatSeconds(heartbeatOrDefault(external.getHeartbeatSeconds()))
 				.setTraceparent(getTraceparent(user)), TaskRunEventType.STARTED);
+	}
+
+	/**
+	 * An executor's OAuth client's start of a run of the External Execution task that names its executor, in the
+	 * request's project with the request's dataType. The run acts as the task's run-as user, under that user's live
+	 * consent to the task, and is invoked as a MANUAL run is: it is PENDING until the invocation worker reaches the
+	 * executor. The run keeps the traceparent of the request, or starts a new trace when it has none.
+	 *
+	 * @param clientId the OAuth client whose credentials authenticated the request
+	 * @throws UnauthorizedException if the client is not verified or has no exchange policy that allows execution
+	 *                               consent, or the task has no live consent of its run-as user to its executor, or the
+	 *                               run-as user is locked or disabled
+	 * @throws NotFoundException     if the client is not a registered executor, or the project has no External
+	 *                               Execution task with the dataType and the client's executor
+	 * @throws NameConflictException if the task has a run that is not COMPLETED
+	 */
+	@WriteTransaction
+	public TaskRun startAsClient(String clientId, TaskRunClientStartRequest request) {
+		ValidateArgument.required(clientId, "clientId");
+		ValidateArgument.required(request, "request");
+		ValidateArgument.requiredNotBlank(request.getProjectId(), "projectId");
+		ValidateArgument.requiredNotBlank(request.getDataType(), "dataType");
+		ValidateArgument.requirement(request.getExternalReference() == null || request.getExternalReference().length() <= MAX_EXTERNAL_REFERENCE_LENGTH,
+				"externalReference must be at most " + MAX_EXTERNAL_REFERENCE_LENGTH + " characters.");
+		if (!TaskExecutorManager.isClientVerified(oauthClientDao, clientId)) {
+			throw new UnauthorizedException("The executor's OAuth client is not verified.");
+		}
+		Optional<String> policyProblem = getPolicyProblem(exchangePolicyDao.get(clientId).orElse(null));
+		if (policyProblem.isPresent()) {
+			throw new UnauthorizedException(policyProblem.get());
+		}
+		String executorId = taskExecutorDao.getExecutorIdForShare(clientId)
+				.orElseThrow(() -> new NotFoundException("The OAuth client is not a registered executor."));
+		CurationTask task = curationTaskDao.getTaskIdForDataType(KeyFactory.stringToKey(request.getProjectId()), request.getDataType())
+				.flatMap(curationTaskDao::getCurationTask)
+				.filter(found -> found.getTaskProperties() instanceof ExternalExecutionTaskProperties external && executorId.equals(external.getExecutorId()))
+				.orElseThrow(() -> new NotFoundException(String.format("The project %s has no External Execution task with the dataType '%s' and the executor '%s'.",
+						request.getProjectId(), request.getDataType(), executorId)));
+		ExternalExecutionTaskProperties external = (ExternalExecutionTaskProperties) task.getTaskProperties();
+		Long runAs = external.getRunAsPrincipalId();
+		if (taskExecutorConsentManager.getLiveConsent(task.getTaskId(), runAs, executorId).isEmpty()) {
+			throw new UnauthorizedException(String.format(
+					"Task %d has no live consent of its run-as user to the executor '%s'. The run-as user saving the task records it.",
+					task.getTaskId(), executorId));
+		}
+		if (userStatusDao.isDisabled(runAs)) {
+			throw new UnauthorizedException("The run-as user of task " + task.getTaskId() + " is locked or disabled.");
+		}
+		// Starts of the task's runs take turns here, so that the task has one active run at most
+		curationTaskDao.getEtagForCurationTaskForUpdate(task.getTaskId());
+		Optional<TaskRun> active = taskRunDao.getActiveRuns(task.getTaskId()).stream().findFirst();
+		if (active.isPresent()) {
+			throw new NameConflictException("Task " + task.getTaskId() + " already has the active run " + active.get().getRunId() + ".");
+		}
+		return createRun(new TaskRun()
+				.setTaskId(task.getTaskId())
+				.setTrigger(TaskRunTrigger.CLIENT)
+				.setSubmittedBy(runAs.toString())
+				.setRunAs(runAs.toString())
+				.setExecutorId(executorId)
+				.setExternalReference(request.getExternalReference())
+				.setHeartbeatSeconds(heartbeatOrDefault(external.getHeartbeatSeconds()))
+				.setTraceparent(TraceParent.validOrNew(TraceParentThreadLocal.getThreadsTraceParent().orElse(null))), TaskRunEventType.STARTED);
 	}
 
 	/**

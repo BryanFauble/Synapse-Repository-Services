@@ -63,6 +63,7 @@ import org.sagebionetworks.repo.model.EntityId;
 import org.sagebionetworks.repo.model.FileEntity;
 import org.sagebionetworks.repo.model.NameConflictException;
 import org.sagebionetworks.repo.model.ObjectType;
+import org.sagebionetworks.repo.model.TraceParentThreadLocal;
 import org.sagebionetworks.repo.model.UnauthorizedException;
 import org.sagebionetworks.repo.model.UserInfo;
 import org.sagebionetworks.repo.model.auth.AuthorizationStatus;
@@ -81,6 +82,7 @@ import org.sagebionetworks.repo.model.curation.execution.NextTaskTemplate;
 import org.sagebionetworks.repo.model.curation.execution.TaskExecutorConsent;
 import org.sagebionetworks.repo.model.curation.execution.TaskExecutorRegistration;
 import org.sagebionetworks.repo.model.curation.execution.TaskRun;
+import org.sagebionetworks.repo.model.curation.execution.TaskRunClientStartRequest;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunCompleteRequest;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunContext;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunEvent;
@@ -2177,6 +2179,215 @@ public class TaskRunManagerTest {
 				new TaskRunCompleteRequest()));
 
 		verifyNoInteractions(mockTaskRunDao, mockRefreshTokenDao);
+	}
+
+	private static final String APPLY_CLIENT_ID = "777";
+	private static final String EXTERNAL_REFERENCE = "Sage-Bionetworks-IT/rapid-infra@abc123 by octocat";
+
+	private static TaskRunClientStartRequest clientStart() {
+		return new TaskRunClientStartRequest().setProjectId("syn123").setDataType("config:bucket-1").setExternalReference(EXTERNAL_REFERENCE);
+	}
+
+	private static TaskRun clientRun() {
+		return new TaskRun()
+				.setTaskId(TASK_ID)
+				.setTrigger(TaskRunTrigger.CLIENT)
+				.setSubmittedBy(RUN_AS_ID.toString())
+				.setRunAs(RUN_AS_ID.toString())
+				.setExecutorId("apply")
+				.setExternalReference(EXTERNAL_REFERENCE)
+				.setHeartbeatSeconds(600L)
+				.setTraceparent(TRACEPARENT);
+	}
+
+	/**
+	 * Stubs the checks of a start by the apply executor's client, up to finding its task in the project.
+	 */
+	private void stubClientStartOfTask(CurationTask task) {
+		when(mockOAuthClientDao.isOauthClientVerified(APPLY_CLIENT_ID)).thenReturn(true);
+		when(mockExchangePolicyDao.get(APPLY_CLIENT_ID)).thenReturn(Optional.of(policy(APPLY_CLIENT_ID)));
+		when(mockTaskExecutorDao.getExecutorIdForShare(APPLY_CLIENT_ID)).thenReturn(Optional.of("apply"));
+		when(mockCurationTaskDao.getTaskIdForDataType(123L, "config:bucket-1")).thenReturn(Optional.of(TASK_ID));
+		when(mockCurationTaskDao.getCurationTask(TASK_ID)).thenReturn(Optional.of(task));
+	}
+
+	private TaskRun startAsClientWithTraceparent(TaskRunClientStartRequest request) {
+		TraceParentThreadLocal.setThreadsTraceParent(TRACEPARENT);
+		try {
+			return manager.startAsClient(APPLY_CLIENT_ID, request);
+		} finally {
+			TraceParentThreadLocal.clearThreadsTraceParent();
+		}
+	}
+
+	@Test
+	public void testStartAsClient() {
+		stubClientStartOfTask(externalExecutionTask());
+		when(mockConsentManager.getLiveConsent(TASK_ID, RUN_AS_ID, "apply")).thenReturn(Optional.of(consent(TASK_ID, "apply")));
+		when(mockUserStatusDao.isDisabled(RUN_AS_ID)).thenReturn(false);
+		when(mockTaskRunDao.getActiveRuns(TASK_ID)).thenReturn(List.of());
+		TaskRun created = clientRun().setRunId(RUN_ID).setState(TaskRunState.PENDING);
+		when(mockTaskRunDao.create(clientRun())).thenReturn(created);
+
+		// call under test
+		TaskRun result = startAsClientWithTraceparent(clientStart());
+
+		assertEquals(created, result);
+		verify(mockTaskRunDao).addEvent(event(RUN_ID, TaskRunEventType.STARTED).setPrincipalId(RUN_AS_ID.toString()));
+		// Starts of the task's runs take turns, so the check for an active run sees the run of any start before it
+		InOrder inOrder = inOrder(mockCurationTaskDao, mockTaskRunDao);
+		inOrder.verify(mockCurationTaskDao).getEtagForCurationTaskForUpdate(TASK_ID);
+		inOrder.verify(mockTaskRunDao).getActiveRuns(TASK_ID);
+		inOrder.verify(mockTaskRunDao).create(clientRun());
+	}
+
+	@Test
+	public void testStartAsClientWithNoTraceparent() {
+		stubClientStartOfTask(externalExecutionTask());
+		when(mockConsentManager.getLiveConsent(TASK_ID, RUN_AS_ID, "apply")).thenReturn(Optional.of(consent(TASK_ID, "apply")));
+		when(mockUserStatusDao.isDisabled(RUN_AS_ID)).thenReturn(false);
+		when(mockTaskRunDao.getActiveRuns(TASK_ID)).thenReturn(List.of());
+		TaskRun created = clientRun().setRunId(RUN_ID).setState(TaskRunState.PENDING);
+		when(mockTaskRunDao.create(argThat(withNewTrace(clientRun())))).thenReturn(created);
+
+		// call under test
+		TaskRun result = manager.startAsClient(APPLY_CLIENT_ID, clientStart());
+
+		assertEquals(created, result);
+	}
+
+	@Test
+	public void testStartAsClientWithExternalReferenceTooLong() {
+		TaskRunClientStartRequest request = clientStart().setExternalReference("x".repeat(TaskRunManager.MAX_EXTERNAL_REFERENCE_LENGTH + 1));
+
+		// call under test
+		String message = assertThrows(IllegalArgumentException.class, () -> manager.startAsClient(APPLY_CLIENT_ID, request)).getMessage();
+
+		assertEquals("externalReference must be at most 256 characters.", message);
+		verifyNoInteractions(mockOAuthClientDao, mockTaskRunDao);
+	}
+
+	@Test
+	public void testStartAsClientWithUnverifiedClient() {
+		when(mockOAuthClientDao.isOauthClientVerified(APPLY_CLIENT_ID)).thenReturn(false);
+
+		// call under test
+		String message = assertThrows(UnauthorizedException.class, () -> manager.startAsClient(APPLY_CLIENT_ID, clientStart())).getMessage();
+
+		assertEquals("The executor's OAuth client is not verified.", message);
+		verifyNoInteractions(mockTaskExecutorDao, mockCurationTaskDao, mockConsentManager, mockTaskRunDao);
+	}
+
+	@Test
+	public void testStartAsClientWithNoExchangePolicy() {
+		when(mockOAuthClientDao.isOauthClientVerified(APPLY_CLIENT_ID)).thenReturn(true);
+		when(mockExchangePolicyDao.get(APPLY_CLIENT_ID)).thenReturn(Optional.empty());
+
+		// call under test
+		String message = assertThrows(UnauthorizedException.class, () -> manager.startAsClient(APPLY_CLIENT_ID, clientStart())).getMessage();
+
+		assertEquals("The executor's OAuth client has no exchange policy.", message);
+		verifyNoInteractions(mockTaskExecutorDao, mockCurationTaskDao, mockConsentManager, mockTaskRunDao);
+	}
+
+	@Test
+	public void testStartAsClientWithPolicyDisallowingConsent() {
+		when(mockOAuthClientDao.isOauthClientVerified(APPLY_CLIENT_ID)).thenReturn(true);
+		when(mockExchangePolicyDao.get(APPLY_CLIENT_ID)).thenReturn(Optional.of(policy(APPLY_CLIENT_ID).setAllowExecutionConsent(false)));
+
+		// call under test
+		String message = assertThrows(UnauthorizedException.class, () -> manager.startAsClient(APPLY_CLIENT_ID, clientStart())).getMessage();
+
+		assertEquals("The executor's exchange policy does not allow execution consent.", message);
+		verifyNoInteractions(mockTaskExecutorDao, mockCurationTaskDao, mockConsentManager, mockTaskRunDao);
+	}
+
+	@Test
+	public void testStartAsClientWithClientNotAnExecutor() {
+		when(mockOAuthClientDao.isOauthClientVerified(APPLY_CLIENT_ID)).thenReturn(true);
+		when(mockExchangePolicyDao.get(APPLY_CLIENT_ID)).thenReturn(Optional.of(policy(APPLY_CLIENT_ID)));
+		when(mockTaskExecutorDao.getExecutorIdForShare(APPLY_CLIENT_ID)).thenReturn(Optional.empty());
+
+		// call under test
+		String message = assertThrows(NotFoundException.class, () -> manager.startAsClient(APPLY_CLIENT_ID, clientStart())).getMessage();
+
+		assertEquals("The OAuth client is not a registered executor.", message);
+		verifyNoInteractions(mockCurationTaskDao, mockConsentManager, mockTaskRunDao);
+	}
+
+	@Test
+	public void testStartAsClientWithNoTaskOfTheDataType() {
+		when(mockOAuthClientDao.isOauthClientVerified(APPLY_CLIENT_ID)).thenReturn(true);
+		when(mockExchangePolicyDao.get(APPLY_CLIENT_ID)).thenReturn(Optional.of(policy(APPLY_CLIENT_ID)));
+		when(mockTaskExecutorDao.getExecutorIdForShare(APPLY_CLIENT_ID)).thenReturn(Optional.of("apply"));
+		when(mockCurationTaskDao.getTaskIdForDataType(123L, "config:bucket-1")).thenReturn(Optional.empty());
+
+		// call under test
+		String message = assertThrows(NotFoundException.class, () -> manager.startAsClient(APPLY_CLIENT_ID, clientStart())).getMessage();
+
+		assertEquals("The project syn123 has no External Execution task with the dataType 'config:bucket-1' and the executor 'apply'.", message);
+		verifyNoInteractions(mockConsentManager, mockTaskRunDao);
+	}
+
+	@Test
+	public void testStartAsClientWithTaskOfAnotherExecutor() {
+		CurationTask task = externalExecutionTask();
+		((ExternalExecutionTaskProperties) task.getTaskProperties()).setExecutorId("cirro");
+		stubClientStartOfTask(task);
+
+		// call under test
+		assertThrows(NotFoundException.class, () -> manager.startAsClient(APPLY_CLIENT_ID, clientStart()));
+
+		verifyNoInteractions(mockConsentManager, mockTaskRunDao);
+	}
+
+	@Test
+	public void testStartAsClientWithUploadTask() {
+		stubClientStartOfTask(uploadTask);
+
+		// call under test
+		assertThrows(NotFoundException.class, () -> manager.startAsClient(APPLY_CLIENT_ID, clientStart()));
+
+		verifyNoInteractions(mockConsentManager, mockTaskRunDao);
+	}
+
+	@Test
+	public void testStartAsClientWithNoLiveConsent() {
+		stubClientStartOfTask(externalExecutionTask());
+		when(mockConsentManager.getLiveConsent(TASK_ID, RUN_AS_ID, "apply")).thenReturn(Optional.empty());
+
+		// call under test
+		String message = assertThrows(UnauthorizedException.class, () -> manager.startAsClient(APPLY_CLIENT_ID, clientStart())).getMessage();
+
+		assertEquals("Task 987 has no live consent of its run-as user to the executor 'apply'. The run-as user saving the task records it.", message);
+		verifyNoInteractions(mockUserStatusDao, mockTaskRunDao);
+	}
+
+	@Test
+	public void testStartAsClientWithRunAsUserDisabled() {
+		stubClientStartOfTask(externalExecutionTask());
+		when(mockConsentManager.getLiveConsent(TASK_ID, RUN_AS_ID, "apply")).thenReturn(Optional.of(consent(TASK_ID, "apply")));
+		when(mockUserStatusDao.isDisabled(RUN_AS_ID)).thenReturn(true);
+
+		// call under test
+		String message = assertThrows(UnauthorizedException.class, () -> manager.startAsClient(APPLY_CLIENT_ID, clientStart())).getMessage();
+
+		assertEquals("The run-as user of task 987 is locked or disabled.", message);
+		verifyNoInteractions(mockTaskRunDao);
+	}
+
+	@Test
+	public void testStartAsClientWithActiveRun() {
+		stubClientStartOfTask(externalExecutionTask());
+		when(mockConsentManager.getLiveConsent(TASK_ID, RUN_AS_ID, "apply")).thenReturn(Optional.of(consent(TASK_ID, "apply")));
+		when(mockUserStatusDao.isDisabled(RUN_AS_ID)).thenReturn(false);
+		when(mockTaskRunDao.getActiveRuns(TASK_ID)).thenReturn(List.of(clientRun().setRunId(RUN_ID).setState(TaskRunState.NEEDS_ATTENTION)));
+
+		// call under test
+		String message = assertThrows(NameConflictException.class, () -> manager.startAsClient(APPLY_CLIENT_ID, clientStart())).getMessage();
+
+		assertEquals("Task 987 already has the active run 444.", message);
+		verify(mockTaskRunDao, never()).create(any());
 	}
 
 	@Test

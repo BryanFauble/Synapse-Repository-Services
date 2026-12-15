@@ -1,6 +1,8 @@
 package org.sagebionetworks.repo.service.auth;
 
 import org.sagebionetworks.repo.model.AccessControlList;
+import org.sagebionetworks.repo.model.curation.execution.TaskRun;
+import org.sagebionetworks.repo.model.curation.execution.TaskRunClientStartRequest;
 import org.sagebionetworks.repo.model.oauth.JsonWebKeySet;
 import org.sagebionetworks.repo.model.oauth.OAuthAuthorizationResponse;
 import org.sagebionetworks.repo.model.oauth.OAuthClient;
@@ -186,6 +188,11 @@ public interface OpenIDConnectService {
 	OAuthRefreshTokenInformationList getTokenMetadataForGrantedClient(Long userId, String clientId, String nextPageToken);
 
 	void revokeTokensForUserClientPair(Long userId, String clientId);
+
+	/**
+	 * Start a run of the External Execution task that names the client's executor, as the task's run-as user.
+	 */
+	TaskRun startTaskRunAsClient(String verifiedClientId, TaskRunClientStartRequest request);
 
 	void revokeRefreshTokenAsUser(Long userId, String tokenId);
 

@@ -9,6 +9,8 @@ import org.sagebionetworks.auth.HttpAuthUtil;
 import org.sagebionetworks.repo.manager.oauth.OAuthClientNotVerifiedException;
 import org.sagebionetworks.repo.model.AccessControlList;
 import org.sagebionetworks.repo.model.AuthorizationConstants;
+import org.sagebionetworks.repo.model.curation.execution.TaskRun;
+import org.sagebionetworks.repo.model.curation.execution.TaskRunClientStartRequest;
 import org.sagebionetworks.repo.model.oauth.JsonWebKeySet;
 import org.sagebionetworks.repo.model.oauth.OAuthAuthorizationResponse;
 import org.sagebionetworks.repo.model.oauth.OAuthClient;
@@ -697,6 +699,38 @@ public class OpenIDConnectController {
 			@RequestParam(value = AuthorizationConstants.USER_ID_PARAM) Long userId,
 			@PathVariable String tokenId) throws NotFoundException {
 		serviceProvider.getOpenIDConnectService().revokeRefreshTokenAsUser(userId, tokenId);
+	}
+
+	/**
+	 * Start a <a href="${org.sagebionetworks.repo.model.curation.execution.TaskRun}">TaskRun</a> of the External Execution
+	 * task, in the request's project with the request's dataType, whose executor is the calling OAuth client's. The
+	 * client authenticates with its ID and secret in a Basic Authentication header. The run has trigger CLIENT, acts
+	 * as the task's run-as user under that user's consent to the task, records the request's externalReference, and
+	 * is PENDING until Synapse invokes the executor, as a run that the run-as user starts is.
+	 * The run's traceparent is the request's
+	 * <a href="https://www.w3.org/TR/trace-context/#traceparent-header">W3C traceparent</a> header, downgraded to
+	 * version 00; an absent or invalid header starts a new trace.
+	 * <ul>
+	 * <li>401: the client's credentials are missing or invalid.</li>
+	 * <li>403: the client is not verified, or has no exchange policy that allows execution consent.</li>
+	 * <li>404: the client is not a registered executor, or the project has no such task.</li>
+	 * <li>403: the task has no live consent of its run-as user to its executor; the reason names the task.</li>
+	 * <li>403: the run-as user is locked or disabled.</li>
+	 * <li>409: the task already has a run that is not COMPLETED; the reason names the run.</li>
+	 * </ul>
+	 *
+	 * @param verifiedClientId
+	 * @param request the task's project and dataType, and the run's externalReference
+	 * @return the PENDING run
+	 */
+	@RequiredScope({})
+	@ResponseStatus(HttpStatus.CREATED)
+	@RequestMapping(value = UrlHelpers.OAUTH_2_EXECUTOR_RUN, method = RequestMethod.POST)
+	public @ResponseBody
+	TaskRun startTaskRunAsClient(
+			@RequestHeader(value = AuthorizationConstants.OAUTH_VERIFIED_CLIENT_ID_HEADER, required=true) String verifiedClientId,
+			@RequestBody TaskRunClientStartRequest request) {
+		return serviceProvider.getOpenIDConnectService().startTaskRunAsClient(verifiedClientId, request);
 	}
 
 	/**
