@@ -8,7 +8,8 @@
 #   ./local/synapse verify    prove it works: a file through S3, a table through the workers, no call to real AWS
 #   ./local/synapse it        run the integration tests against it (pass -Dit.test=ITSomeTest to pick classes; --debug
 #                             waits for a debugger on 127.0.0.1:5005)
-#   ./local/synapse seed      seed the test users again, with fresh access tokens; --demo adds the governance demo
+#   ./local/synapse seed      seed the test users again, with fresh access tokens; --demo adds the governance demo, and
+#                             the data of each example in local/examples
 #   ./local/synapse status    what is running, and where
 #   ./local/synapse logs      follow the backend's log
 #   ./local/synapse down      stop the stack and delete its data (the build and the Maven cache are kept)
@@ -660,6 +661,10 @@ case "${1:-}" in
 		if [ "${2:-}" = --demo ]; then
 			say "Seeding the governance demo: access tiers, access requirements, and requests in each state"
 			"${DC[@]}" run --rm --no-deps tools python -u demo.py
+			# The data of the examples a branch carries (local/examples)
+			for example in examples/*/seed_example.py; do
+				[ ! -f "$example" ] || "${DC[@]}" run --rm --no-deps tools python -u "$example"
+			done
 		fi ;;
 	status) "${DC[@]}" ps --format 'table {{.Service}}\t{{.Status}}'; addresses ;;
 	logs) "${DC[@]}" logs -f backend ;;

@@ -75,7 +75,7 @@ If `~/.m2/repository` exists, the build reads it, read-only, so it downloads onl
 | `./local/synapse verify` | Proves the stack works: each test user signs in with its password, a CSV file goes up and down through S3 and the workers make its preview, a table goes through the workers, the local markdown service answers, every queue has its dead-letter queue, and no call reached real AWS or a Sage service. With the governance demo seeded, it checks the demo too |
 | `./local/synapse it -Dit.test=ITSomeTest` | Runs the backend's integration tests against the running stack, in its network, so a server a test starts on `localhost` is reachable. Without `-Dit.test` it runs them all, and skips the tests of a feature that is off. `it --debug` waits for a debugger first ("Debugging from your IDE") |
 | `./local/synapse seed` | Seeds the test users again, with fresh access tokens |
-| `./local/synapse seed --demo` | Seeds them, and adds the governance demo ("The governance demo") |
+| `./local/synapse seed --demo` | Seeds them, adds the governance demo ("The governance demo"), then the data of each example in `local/examples` |
 | `./local/synapse status` | What is running, and the addresses |
 | `./local/synapse logs` | Follows the backend's log |
 | `./local/synapse down` | Stops the stack and deletes its data. The build and the Maven cache in `local/.m2` are kept |
