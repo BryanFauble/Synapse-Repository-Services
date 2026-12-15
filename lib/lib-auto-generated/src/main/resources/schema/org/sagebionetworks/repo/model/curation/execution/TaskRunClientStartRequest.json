@@ -1,0 +1,17 @@
+{
+  "description": "An executor's OAuth client's request to start a run of the External Execution task that names it, acting as the task's run-as user under that user's consent to the task.",
+  "properties": {
+    "projectId": {
+      "type": "string",
+      "description": "Required. The synId of the project of the task."
+    },
+    "dataType": {
+      "type": "string",
+      "description": "Required. The dataType of the task."
+    },
+    "externalReference": {
+      "type": "string",
+      "description": "Optional. What the caller names as the run's cause, at most 256 characters, for example a commit and the person who pushed it."
+    }
+  }
+}

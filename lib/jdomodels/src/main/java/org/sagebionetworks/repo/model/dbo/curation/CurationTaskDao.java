@@ -50,6 +50,12 @@ public interface CurationTaskDao {
     Optional<String> getMatchingDataType(Long projectId, String dataType);
 
     /**
+     * @return the ID of the project's task whose dataType equals the given one as the unique key on (dataType, project)
+     *         compares it, which ignores case, or empty if the project has no such task
+     */
+    Optional<Long> getTaskIdForDataType(Long projectId, String dataType);
+
+    /**
      * @return the task's etag, holding the task's row lock until the transaction ends
      * @throws org.sagebionetworks.repo.web.NotFoundException if the task does not exist
      */

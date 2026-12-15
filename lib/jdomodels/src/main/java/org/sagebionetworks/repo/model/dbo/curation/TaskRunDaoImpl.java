@@ -84,6 +84,13 @@ public class TaskRunDaoImpl implements TaskRunDao {
 	}
 
 	@Override
+	public List<TaskRun> getActiveRuns(Long taskId) {
+		// The (TASK_ID, STATE) index serves the filter
+		return jdbcTemplate.query("SELECT * FROM CURATION_TASK_RUN WHERE TASK_ID = ? AND STATE IN ('PENDING', 'RUNNING', 'NEEDS_ATTENTION') ORDER BY ID",
+				ROW_MAPPER, taskId).stream().map(TaskRunDaoImpl::toDto).collect(Collectors.toList());
+	}
+
+	@Override
 	@WriteTransaction
 	public TaskRun update(TaskRun run) {
 		TaskRun current = get(run.getRunId())
@@ -199,6 +206,7 @@ public class TaskRunDaoImpl implements TaskRunDao {
 				.setOutcome(dto.getOutcome())
 				.setProgress(dto.getProgress())
 				.setMessage(dto.getMessage())
+				.setExternalReference(dto.getExternalReference())
 				.setSubmissionEntityId(dto.getSubmissionEntityId())
 				.setSubmissionVersionNumber(dto.getSubmissionVersionNumber())
 				.setBatchId(dto.getBatchId())
@@ -220,6 +228,7 @@ public class TaskRunDaoImpl implements TaskRunDao {
 				.setOutcome(content.getOutcome())
 				.setProgress(content.getProgress())
 				.setMessage(content.getMessage())
+				.setExternalReference(content.getExternalReference())
 				.setSubmissionEntityId(content.getSubmissionEntityId())
 				.setSubmissionVersionNumber(content.getSubmissionVersionNumber())
 				.setBatchId(content.getBatchId())

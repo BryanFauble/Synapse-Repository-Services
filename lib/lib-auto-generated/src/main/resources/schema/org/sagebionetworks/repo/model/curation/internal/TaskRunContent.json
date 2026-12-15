@@ -29,6 +29,10 @@
       "type": "string",
       "description": "The message last recorded for the run."
     },
+    "externalReference": {
+      "type": "string",
+      "description": "What the client that started the run named as its cause."
+    },
     "submissionEntityId": {
       "type": "string",
       "description": "The synId of the FileEntity that stores the sidecar."

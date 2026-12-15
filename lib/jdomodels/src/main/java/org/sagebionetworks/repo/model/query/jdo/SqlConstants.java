@@ -1547,6 +1547,19 @@ public class SqlConstants {
     public static final String COL_CURATION_TASK_RUN_EVENT_MESSAGE = "MESSAGE";
     public static final String DDL_CURATION_TASK_RUN_EVENT = "schema/CurationTaskRunEvent-ddl.sql";
 
+    public static final String TABLE_TASK_EXECUTOR_CONSENT = "TASK_EXECUTOR_CONSENT";
+    public static final String COL_TASK_EXECUTOR_CONSENT_ID = "ID";
+    public static final String COL_TASK_EXECUTOR_CONSENT_ETAG = "ETAG";
+    public static final String COL_TASK_EXECUTOR_CONSENT_TASK_ID = "TASK_ID";
+    public static final String COL_TASK_EXECUTOR_CONSENT_PRINCIPAL_ID = "PRINCIPAL_ID";
+    public static final String COL_TASK_EXECUTOR_CONSENT_EXECUTOR_ID = "EXECUTOR_ID";
+    public static final String COL_TASK_EXECUTOR_CONSENT_SCOPE_HASH = "SCOPE_HASH";
+    public static final String COL_TASK_EXECUTOR_CONSENT_GRANTED_ON = "GRANTED_ON";
+    public static final String COL_TASK_EXECUTOR_CONSENT_EXPIRES_ON = "EXPIRES_ON";
+    public static final String COL_TASK_EXECUTOR_CONSENT_SOURCE_TASK_ID = "SOURCE_TASK_ID";
+    public static final String COL_TASK_EXECUTOR_CONSENT_WARNED_ON = "WARNED_ON";
+    public static final String DDL_TASK_EXECUTOR_CONSENT = "schema/TaskExecutorConsent-ddl.sql";
+
 
     // Table to track a record set validation summary for a specific version
  	public static final String TABLE_RECORDSET_VALIDATION_STATS					= "RECORDSET_VALIDATION_STATS";

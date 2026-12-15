@@ -8,7 +8,7 @@
     },
     {
       "name": "STARTED",
-      "description": "The run-as user, or the completion of a run of the task named by inputTaskId, created the run."
+      "description": "The run-as user, the executor's OAuth client, or the completion of a run of the task named by inputTaskId, created the run."
     },
     {
       "name": "INVOCATION_ATTEMPTED",
@@ -32,7 +32,7 @@
     },
     {
       "name": "CANCELLED",
-      "description": "The Access and Compliance Team cancelled the run."
+      "description": "The Access and Compliance Team cancelled the run, or the run-as user revoked the consent it ran under."
     },
     {
       "name": "NEXT_TASK_FAILED",

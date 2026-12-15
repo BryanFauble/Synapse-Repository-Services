@@ -1,0 +1,31 @@
+{
+  "description": "A user's consent that an executor acts as them for one curation task. Saving an Upload Task or an External Execution task records the run-as user's consent to each executor the task names. A consent is live while it has not expired, the executor's exchange policy still has the scopes it had when the consent was given, and the consent it derives from, if any, is live.",
+  "properties": {
+    "taskId": {
+      "type": "integer",
+      "description": "The ID of the task the consent is bound to."
+    },
+    "principalId": {
+      "type": "string",
+      "description": "The principal ID of the user who gave the consent, the task's run-as user."
+    },
+    "executorId": {
+      "type": "string",
+      "description": "The ID of the executor that may act as the user for the task."
+    },
+    "grantedOn": {
+      "type": "string",
+      "description": "When the consent was recorded.",
+      "format": "date-time"
+    },
+    "expiresOn": {
+      "type": "string",
+      "description": "When the consent expires: 365 days after the user saved the task, or for a derived consent the expiresOn of the consent it derives from, which it follows when that consent is renewed.",
+      "format": "date-time"
+    },
+    "sourceTaskId": {
+      "type": "integer",
+      "description": "Set when the consent derives from another task's consent: the ID of the task whose run saved this task, or whose run's completion created it. The consent is live only while that task's consent of the same user to the same executor is live."
+    }
+  }
+}

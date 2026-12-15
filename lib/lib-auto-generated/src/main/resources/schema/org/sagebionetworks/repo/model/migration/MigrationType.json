@@ -543,6 +543,10 @@
 			"description": "Table that stores the history of each run of a curation task."
 		},
 		{
+			"name": "TASK_EXECUTOR_CONSENT",
+			"description": "Table that stores each user's consent that an executor acts as them for a curation task."
+		},
+		{
 			"name": "USER_STATUS",
 			"description": "Table that stores user status information"
 		},

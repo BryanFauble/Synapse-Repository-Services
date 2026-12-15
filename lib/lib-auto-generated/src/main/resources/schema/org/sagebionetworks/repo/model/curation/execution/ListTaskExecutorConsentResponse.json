@@ -1,0 +1,12 @@
+{
+  "description": "The consents bound to a curation task, ordered by executorId.",
+  "properties": {
+    "page": {
+      "type": "array",
+      "items": {
+        "$ref": "org.sagebionetworks.repo.model.curation.execution.TaskExecutorConsent"
+      },
+      "description": "Required. The task's consents, ordered by executorId."
+    }
+  }
+}

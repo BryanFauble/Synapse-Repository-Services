@@ -45,6 +45,10 @@
       "type": "string",
       "description": "The message the executor or Synapse last recorded for this run."
     },
+    "externalReference": {
+      "type": "string",
+      "description": "For a CLIENT run, what the client that started it named as its cause, at most 256 characters."
+    },
     "submissionEntityId": {
       "type": "string",
       "description": "For a SUBMISSION run, the synId of the FileEntity that stores the sidecar."

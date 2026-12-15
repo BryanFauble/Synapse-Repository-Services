@@ -13,6 +13,10 @@
     {
       "name": "MANUAL",
       "description": "The run-as user started the run of an External Execution task."
+    },
+    {
+      "name": "CLIENT",
+      "description": "The executor's own OAuth client started the run, under the run-as user's consent to the task."
     }
   ]
 }

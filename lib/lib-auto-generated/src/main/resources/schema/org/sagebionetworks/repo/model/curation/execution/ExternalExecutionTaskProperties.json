@@ -12,7 +12,14 @@
     },
     "runAsPrincipalId": {
       "type": "integer",
-      "description": "The principal ID of the user the executor acts as. Only that user may save this value, with their own credentials rather than an executor's access token, and saving it records their consent for the executor."
+      "description": "The principal ID of the user the executor acts as. Only that user may save this task. Saving it with their own credentials records their consent, bound to this task for 365 days, to executorId and to each of delegatedExecutorIds. A run's access token of that user may save it only while the run is active, its task has a live consent of the user, and every executor this task names is that run's executor or one of its task's delegatedExecutorIds; the consents it records derive from the run's task's."
+    },
+    "delegatedExecutorIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Optional. At most 10 IDs of the TaskExecutorRegistrations whose tasks this task's runs may save as the run-as user. Saving this task records the run-as user's consent to each of them, bound to this task."
     },
     "heartbeatSeconds": {
       "type": "integer",

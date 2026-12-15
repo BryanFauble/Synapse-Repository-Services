@@ -43,6 +43,11 @@ public interface TaskRunDao {
 	List<TaskRun> list(Long taskId, TaskRunState state, long limit, long offset);
 
 	/**
+	 * @return the task's runs that are not COMPLETED, oldest first
+	 */
+	List<TaskRun> getActiveRuns(Long taskId);
+
+	/**
 	 * Writes the run's state, resultFileHandleId and every other field but runId, taskId, createdOn and
 	 * heartbeatSeconds, and sets modifiedOn.
 	 */

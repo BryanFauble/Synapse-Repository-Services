@@ -16,7 +16,7 @@
     },
     {
       "name": "CANCELLED",
-      "description": "The Access and Compliance Team cancelled the run. An executor cannot complete a run with this outcome."
+      "description": "The Access and Compliance Team cancelled the run, or the run-as user revoked the consent it ran under. An executor cannot complete a run with this outcome."
     }
   ]
 }
