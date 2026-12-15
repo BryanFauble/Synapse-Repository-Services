@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayInputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -20,6 +21,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.json.JSONObject;
 import org.junit.jupiter.api.AfterAll;
@@ -57,8 +59,10 @@ import org.sagebionetworks.repo.model.curation.execution.ListTaskRunEventRequest
 import org.sagebionetworks.repo.model.curation.execution.ListTaskRunRequest;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskRunResponse;
 import org.sagebionetworks.repo.model.curation.execution.NextTaskTemplate;
+import org.sagebionetworks.repo.model.curation.execution.TaskExecutorConsent;
 import org.sagebionetworks.repo.model.curation.execution.TaskExecutorRegistration;
 import org.sagebionetworks.repo.model.curation.execution.TaskRun;
+import org.sagebionetworks.repo.model.curation.execution.TaskRunClientStartRequest;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunCompleteRequest;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunContext;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunEvent;
@@ -895,6 +899,122 @@ public class ITCurationTaskRunTest {
 		assertEquals(untraced.getRunId(), waitForBody(invocations).getLong("runId"));
 		assertEquals(untraced.getTraceparent(), invocationTraceparents.poll(MAX_WAIT_MS, TimeUnit.MILLISECONDS));
 		assertEquals(untraced.getTraceparent(), dataManager.getTaskRunContext(taskId, untraced.getRunId()).getRun().getTraceparent());
+	}
+
+	/**
+	 * A verified executor client with an exchange policy, its secret, and its registration.
+	 */
+	private OAuthClientIdAndSecret registerExecutor(String executorId, String name, Class<?> supportedTaskProperties) throws SynapseException {
+		String clientId = createVerifiedClient(name).getClient_id();
+		OAuthClientIdAndSecret secret = dataManager.createOAuthClientSecret(clientId);
+		adminSynapse.putOAuthClientTokenExchangePolicy(clientId, exchangePolicy(300L, 3600L));
+		executorsToDelete.add(executorId);
+		adminSynapse.createTaskExecutor(new TaskExecutorRegistration()
+				.setExecutorId(executorId)
+				.setOauthClientId(clientId)
+				.setEndpointUrl("http://localhost:" + executorServer.getAddress().getPort() + "/invoke")
+				.setSupportedTaskProperties(List.of(supportedTaskProperties.getName())));
+		return secret;
+	}
+
+	private static SynapseClient clientAuthenticatedAs(OAuthClientIdAndSecret secret) {
+		SynapseClient client = newClient();
+		client.removeAuthorizationHeader();
+		client.setBasicAuthorizationCredentials(secret.getClient_id(), secret.getClient_secret());
+		return client;
+	}
+
+	@Test
+	public void testTaskConsentAndClientStartWithDataManager() throws Exception {
+		Long dataManagerId = Long.valueOf(dataManager.getMyProfile().getOwnerId());
+		String applyId = "it-apply-" + UUID.randomUUID();
+		String intakeId = "it-intake-" + UUID.randomUUID();
+		OAuthClientIdAndSecret applySecret = registerExecutor(applyId, "apply executor", ExternalExecutionTaskProperties.class);
+		registerExecutor(intakeId, "intake executor", UploadTaskProperties.class);
+		project = dataManager.createEntity(new Project().setName("ITCurationTaskRunTest" + UUID.randomUUID()));
+		String dataType = "config:bucket-" + UUID.randomUUID();
+		Long taskId = dataManager.createCurationTask(new CurationTask()
+				.setProjectId(project.getId())
+				.setDataType(dataType)
+				.setTaskProperties(new ExternalExecutionTaskProperties().setExecutorId(applyId).setRunAsPrincipalId(dataManagerId)
+						.setDelegatedExecutorIds(List.of(intakeId)))).getTaskId();
+
+		// call under test - saving the task records the data manager's consent to its executor and to the delegated one
+		List<TaskExecutorConsent> consents = dataManager.listTaskConsents(taskId).getPage();
+		assertEquals(Set.of(applyId, intakeId), consents.stream().map(TaskExecutorConsent::getExecutorId).collect(Collectors.toSet()));
+		for (TaskExecutorConsent consent : consents) {
+			assertEquals(taskId, consent.getTaskId());
+			assertEquals(dataManagerId.toString(), consent.getPrincipalId());
+			assertNull(consent.getSourceTaskId());
+			assertEquals(Duration.ofDays(365).toMillis(), consent.getExpiresOn().getTime() - consent.getGrantedOn().getTime());
+		}
+		// a reader of the project who is not the run-as user cannot revoke the consent
+		String revokeMessage = assertThrows(SynapseForbiddenException.class, () -> contributor.revokeTaskConsent(taskId)).getMessage();
+		assertEquals("Only the task's run-as user may revoke its consent.", revokeMessage);
+
+		// the client's credentials must be right
+		SynapseClient wrongSecret = clientAuthenticatedAs(new OAuthClientIdAndSecret().setClient_id(applySecret.getClient_id())
+				.setClient_secret("not the secret"));
+		TaskRunClientStartRequest start = new TaskRunClientStartRequest().setProjectId(project.getId()).setDataType(dataType)
+				.setExternalReference("Sage-Bionetworks-IT/rapid-infra@abc123 by octocat");
+		assertThrows(SynapseUnauthorizedException.class, () -> wrongSecret.startTaskRunAsClient(start));
+
+		// a verified client that is no executor: refused for its missing policy, then for its missing registration
+		String otherClientId = createVerifiedClient("not an executor").getClient_id();
+		SynapseClient other = clientAuthenticatedAs(dataManager.createOAuthClientSecret(otherClientId));
+		String noPolicyMessage = assertThrows(SynapseForbiddenException.class, () -> other.startTaskRunAsClient(start)).getMessage();
+		assertEquals("The executor's OAuth client has no exchange policy.", noPolicyMessage);
+		adminSynapse.putOAuthClientTokenExchangePolicy(otherClientId, exchangePolicy(300L, 3600L));
+		String unregisteredMessage = assertThrows(SynapseNotFoundException.class, () -> other.startTaskRunAsClient(start)).getMessage();
+		assertEquals("The OAuth client is not a registered executor.", unregisteredMessage);
+
+		// the executor's client names a task of the project by its dataType
+		SynapseClient apply = clientAuthenticatedAs(applySecret);
+		TaskRunClientStartRequest otherDataType = new TaskRunClientStartRequest().setProjectId(project.getId()).setDataType("config:other");
+		String noTaskMessage = assertThrows(SynapseNotFoundException.class, () -> apply.startTaskRunAsClient(otherDataType)).getMessage();
+		assertEquals("The project " + project.getId() + " has no External Execution task with the dataType 'config:other' and the executor '"
+				+ applyId + "'.", noTaskMessage);
+
+		// call under test - the executor's client starts a run as the data manager
+		TaskRun started = apply.startTaskRunAsClient(start);
+		assertEquals(taskId, started.getTaskId());
+		assertEquals(TaskRunTrigger.CLIENT, started.getTrigger());
+		assertEquals(TaskRunState.PENDING, started.getState());
+		assertEquals(dataManagerId.toString(), started.getSubmittedBy());
+		assertEquals(dataManagerId.toString(), started.getRunAs());
+		assertEquals(applyId, started.getExecutorId());
+		assertEquals("Sage-Bionetworks-IT/rapid-infra@abc123 by octocat", started.getExternalReference());
+		assertEquals(started.getRunId(), waitForBody(invocations).getLong("runId"));
+		waitForState(taskId, started.getRunId(), TaskRunState.RUNNING);
+
+		// call under test - a task has one active run at most
+		UnknownSynapseServerException conflict = assertThrows(UnknownSynapseServerException.class, () -> apply.startTaskRunAsClient(start));
+		assertEquals(409, conflict.getStatusCode());
+		assertEquals("Task " + taskId + " already has the active run " + started.getRunId() + ".", conflict.getMessage());
+
+		// call under test - revoking the consent cancels the run at once
+		dataManager.revokeTaskConsent(taskId);
+		assertEquals(List.of(), dataManager.listTaskConsents(taskId).getPage());
+		TaskRun cancelled = dataManager.getTaskRunContext(taskId, started.getRunId()).getRun();
+		assertEquals(TaskRunState.COMPLETED, cancelled.getState());
+		assertEquals(TaskRunOutcome.CANCELLED, cancelled.getOutcome());
+		assertEquals("Cancelled because the run-as user revoked the consent it ran under.", cancelled.getMessage());
+		String noConsentMessage = assertThrows(SynapseForbiddenException.class, () -> apply.startTaskRunAsClient(start)).getMessage();
+		assertEquals("Task " + taskId + " has no live consent of its run-as user to the executor '" + applyId
+				+ "'. The run-as user saving the task records it.", noConsentMessage);
+
+		// call under test - saving the task again records the consent again
+		dataManager.updateMetadataTask(dataManager.getMetadataTask(taskId));
+		assertEquals(2, dataManager.listTaskConsents(taskId).getPage().size());
+		TaskRun restarted = apply.startTaskRunAsClient(start);
+		assertEquals(TaskRunTrigger.CLIENT, restarted.getTrigger());
+		assertEquals(restarted.getRunId(), waitForBody(invocations).getLong("runId"));
+
+		// an unverified client cannot start a run
+		OAuthClient applyClient = dataManager.getOAuthClient(applySecret.getClient_id());
+		adminSynapse.updateOAuthClientVerifiedStatus(applyClient.getClient_id(), applyClient.getEtag(), false);
+		String unverifiedMessage = assertThrows(SynapseForbiddenException.class, () -> apply.startTaskRunAsClient(start)).getMessage();
+		assertEquals("The executor's OAuth client is not verified.", unverifiedMessage);
 	}
 
 	private TaskRun waitForState(Long taskId, Long runId, TaskRunState state) throws Exception {

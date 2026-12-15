@@ -152,6 +152,7 @@ import org.sagebionetworks.repo.model.curation.CurationTask;
 import org.sagebionetworks.repo.model.curation.ListCurationTaskRequest;
 import org.sagebionetworks.repo.model.curation.ListCurationTaskResponse;
 import org.sagebionetworks.repo.model.curation.TaskStatus;
+import org.sagebionetworks.repo.model.curation.execution.ListTaskExecutorConsentResponse;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskExecutorRequest;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskExecutorResponse;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskRunEventRequest;
@@ -160,6 +161,7 @@ import org.sagebionetworks.repo.model.curation.execution.ListTaskRunRequest;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskRunResponse;
 import org.sagebionetworks.repo.model.curation.execution.TaskExecutorRegistration;
 import org.sagebionetworks.repo.model.curation.execution.TaskRun;
+import org.sagebionetworks.repo.model.curation.execution.TaskRunClientStartRequest;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunCompleteRequest;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunContext;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunStatusRequest;
@@ -694,6 +696,7 @@ public class SynapseClientImpl extends BaseClientImpl implements SynapseClient {
 	public static final String REVOKE = "/revoke";
 	public static final String AUTH_OAUTH_2_INTROSPECT = AUTH_OAUTH_2 + "/introspect";
 	public static final String TOKENS = "/tokens";
+	public static final String AUTH_OAUTH_2_EXECUTOR_RUN = AUTH_OAUTH_2 + "/executor/run";
 
 	public static final String AUTH_OAUTH_2_GRANT_TYPE_PARAM = "grant_type";
 	public static final String AUTH_OAUTH_2_CODE_PARAM = "code";
@@ -7052,6 +7055,22 @@ public class SynapseClientImpl extends BaseClientImpl implements SynapseClient {
     @Override
     public TaskRun cancelTaskRun(Long taskId, Long runId) throws SynapseException {
         return postJSONEntity(getRepoEndpoint(), "/curation/task/" + taskId + "/run/" + runId + "/cancel", null, TaskRun.class);
+    }
+
+    @Override
+    public ListTaskExecutorConsentResponse listTaskConsents(Long taskId) throws SynapseException {
+        return getJSONEntity(getRepoEndpoint(), "/curation/task/" + taskId + "/consent", ListTaskExecutorConsentResponse.class);
+    }
+
+    @Override
+    public void revokeTaskConsent(Long taskId) throws SynapseException {
+        deleteUri(getRepoEndpoint(), "/curation/task/" + taskId + "/consent");
+    }
+
+    @Override
+    public TaskRun startTaskRunAsClient(TaskRunClientStartRequest request) throws SynapseException {
+        ValidateArgument.required(request, "request");
+        return postJSONEntity(getAuthEndpoint(), AUTH_OAUTH_2_EXECUTOR_RUN, request, TaskRun.class);
     }
 
 	@Override

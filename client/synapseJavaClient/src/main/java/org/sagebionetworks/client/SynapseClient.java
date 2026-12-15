@@ -123,6 +123,7 @@ import org.sagebionetworks.repo.model.curation.CurationTask;
 import org.sagebionetworks.repo.model.curation.ListCurationTaskRequest;
 import org.sagebionetworks.repo.model.curation.ListCurationTaskResponse;
 import org.sagebionetworks.repo.model.curation.TaskStatus;
+import org.sagebionetworks.repo.model.curation.execution.ListTaskExecutorConsentResponse;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskExecutorRequest;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskExecutorResponse;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskRunEventRequest;
@@ -131,6 +132,7 @@ import org.sagebionetworks.repo.model.curation.execution.ListTaskRunRequest;
 import org.sagebionetworks.repo.model.curation.execution.ListTaskRunResponse;
 import org.sagebionetworks.repo.model.curation.execution.TaskExecutorRegistration;
 import org.sagebionetworks.repo.model.curation.execution.TaskRun;
+import org.sagebionetworks.repo.model.curation.execution.TaskRunClientStartRequest;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunCompleteRequest;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunContext;
 import org.sagebionetworks.repo.model.curation.execution.TaskRunStatusRequest;
@@ -5103,6 +5105,24 @@ public interface SynapseClient extends BaseClient {
      * administrator may call this.
      */
     TaskRun cancelTaskRun(Long taskId, Long runId) throws SynapseException;
+
+    /**
+     * Get the consents bound to a task. The caller needs READ on the task's project.
+     */
+    ListTaskExecutorConsentResponse listTaskConsents(Long taskId) throws SynapseException;
+
+    /**
+     * As the task's run-as user, revoke the task's consents and those derived from them, which cancels every run of
+     * those tasks that is not COMPLETED.
+     */
+    void revokeTaskConsent(Long taskId) throws SynapseException;
+
+    /**
+     * As an executor's OAuth client, authenticated with its ID and secret by
+     * {@link #setBasicAuthorizationCredentials(String, String)}, start a run of the project's External Execution task
+     * with the dataType whose executor is the client's.
+     */
+    TaskRun startTaskRunAsClient(TaskRunClientStartRequest request) throws SynapseException;
 
     RealmIdList listRealmIds() throws SynapseException ;
     
