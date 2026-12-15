@@ -38,6 +38,8 @@ public class DBOTaskExecutorConsent implements MigratableDatabaseObject<DBOTaskE
 
 		@Override
 		public DBOTaskExecutorConsent mapRow(ResultSet rs, int rowNum) throws SQLException {
+			long sourceTaskId = rs.getLong(SqlConstants.COL_TASK_EXECUTOR_CONSENT_SOURCE_TASK_ID);
+			boolean noSourceTask = rs.wasNull();
 			return new DBOTaskExecutorConsent()
 					.setId(rs.getLong(SqlConstants.COL_TASK_EXECUTOR_CONSENT_ID))
 					.setEtag(rs.getString(SqlConstants.COL_TASK_EXECUTOR_CONSENT_ETAG))
@@ -47,7 +49,7 @@ public class DBOTaskExecutorConsent implements MigratableDatabaseObject<DBOTaskE
 					.setScopeHash(rs.getString(SqlConstants.COL_TASK_EXECUTOR_CONSENT_SCOPE_HASH))
 					.setGrantedOn(rs.getTimestamp(SqlConstants.COL_TASK_EXECUTOR_CONSENT_GRANTED_ON))
 					.setExpiresOn(rs.getTimestamp(SqlConstants.COL_TASK_EXECUTOR_CONSENT_EXPIRES_ON))
-					.setSourceTaskId(rs.getObject(SqlConstants.COL_TASK_EXECUTOR_CONSENT_SOURCE_TASK_ID, Long.class))
+					.setSourceTaskId(noSourceTask ? null : sourceTaskId)
 					.setWarnedOn(rs.getTimestamp(SqlConstants.COL_TASK_EXECUTOR_CONSENT_WARNED_ON));
 		}
 
