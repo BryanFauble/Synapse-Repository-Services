@@ -7,8 +7,9 @@ End-to-end tests that exercise the real HTTP API through the Synapse Java client
 - **`mvn verify`** (from this module, or `mvn verify -pl integration-test` from root) runs the ITs.
 - ITs are `IT*.java`, run by the **maven-failsafe** plugin in the `verify` lifecycle. **`mvn test` does NOT run them** — surefire explicitly excludes `IT*.java`.
 - The server is a real **Tomcat 10** started by the **cargo** plugin (NOT an in-process embedded server) at `pre-integration-test`, stopped at `post-integration-test`. It deploys both `services-repository` and `services-workers` WARs. Cargo passes ~40 `org.sagebionetworks.*` system properties (stack/instance, AWS creds, DB URLs, table-cluster endpoints, etc.) into the container — a properly configured dev stack must supply these or dependent tests fail/skip. ITs are **not hermetic**.
-- **Debug against a running server**: set `-Dorg.sagebionetworks.integration.debug=true` so cargo starts the WARs and waits, letting you run individual ITs from an IDE.
-- **No AWS account**: `./local/synapse it -Dit.test=ITSomeTest` runs ITs against a local stack on MySQL and LocalStack (`local/README.md`). An IT of a feature a local stack turns off starts with `assumeTrue(config.get*Enabled())`. With `SYNAPSE_LOCAL_DEBUG=1`, `./local/synapse it --debug -Dit.test=ITSomeTest` waits for a debugger on `127.0.0.1:5005`, and the backend takes one on `127.0.0.1:8989`.
+- **Debug against a running server**: set `-Dorg.sagebionetworks.integration.debug=true` so cargo starts the WARs and waits, letting you run individual ITs from an IDE. `-Dorg.sagebionetworks.integration.jvmargs=...` passes more arguments, such as a debugger's agent, to cargo's Tomcat.
+- **No AWS account**: `./local/synapse it -Dit.test=ITSomeTest` runs ITs against a local stack on MySQL and LocalStack (`local/README.md`). With `SYNAPSE_LOCAL_DEBUG=1`, `./local/synapse it --debug -Dit.test=ITSomeTest` waits for a debugger on `127.0.0.1:5005`, and the backend takes one on `127.0.0.1:8989`.
+- **Stacks without some AWS services** (an AWS emulator, as synapse-in-a-box runs, or LocalStack in `./local/synapse`): an IT of a feature a stack can turn off starts with `assumeTrue(config.get*Enabled())`; one that needs AWS to enforce an IAM policy assumes `System.getenv("AWS_ENDPOINT_URL") == null`.
 
 ## Test structure
 
